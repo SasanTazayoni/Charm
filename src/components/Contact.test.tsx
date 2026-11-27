@@ -2,12 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Contact from "./Contact";
 import { LanguageProvider } from "@/context/LanguageContext";
-
-vi.mock("next/link", () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
+import { WHATSAPP_URL } from "@/constants/contact";
 
 vi.mock("next/image", () => ({
   default: ({ alt }: { alt: string }) => <img alt={alt} />,
@@ -19,9 +14,11 @@ describe("Contact", () => {
     expect(screen.getByText("+387 66 955 693")).toBeTruthy();
   });
 
-  it("renders a WhatsApp link", () => {
+  it("renders a WhatsApp link that opens safely in a new tab", () => {
     render(<LanguageProvider><Contact /></LanguageProvider>);
     const link = screen.getByRole("link");
-    expect(link.getAttribute("href")).toContain("wa.me");
+    expect(link).toHaveAttribute("href", WHATSAPP_URL);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 });

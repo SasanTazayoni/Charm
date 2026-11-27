@@ -16,11 +16,6 @@ vi.mock("next/image", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
-vi.mock("@/components/CascadeButton", () => ({
-  default: ({ children, onClick, disabled, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant: string }) => (
-    <button onClick={onClick} disabled={disabled} {...props}>{children}</button>
-  ),
-}));
 vi.mock("@/components/modals/ConfirmDeleteModal", async () => {
   const { useLanguage } = await import("@/context/LanguageContext");
   const { translations: tr } = await import("@/constants/translations");

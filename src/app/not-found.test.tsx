@@ -18,12 +18,6 @@ vi.mock("next/image", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
-vi.mock("@/components/CascadeButton", () => ({
-  default: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant: string }) => (
-    <button {...props}>{children}</button>
-  ),
-}));
-
 const mockGetCookie = vi.fn().mockReturnValue(undefined);
 vi.mock("cookies-next", () => ({
   getCookie: () => mockGetCookie(),

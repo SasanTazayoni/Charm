@@ -3,12 +3,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import LanguageToggle from "./LanguageToggle";
 import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
 
-vi.mock("@/components/CascadeButton", () => ({
-  default: ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
-    <button onClick={onClick}>{children}</button>
-  ),
-}));
-
 function LanguageDisplay() {
   const { language } = useLanguage();
   return <span data-testid="language">{language}</span>;

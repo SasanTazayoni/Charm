@@ -14,12 +14,6 @@ vi.mock("next/image", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
-vi.mock("@/components/CascadeButton", () => ({
-  default: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant: string }) => (
-    <button {...props}>{children}</button>
-  ),
-}));
-
 describe("AdminLogin", () => {
   beforeEach(() => {
     vi.clearAllMocks();

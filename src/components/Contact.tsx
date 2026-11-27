@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
@@ -20,7 +19,7 @@ export default function Contact() {
           <h2 className="section-heading">{tr.contact.heading[language]}</h2>
         </div>
         <div className="contact-card">
-          <Link
+          <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
@@ -28,7 +27,7 @@ export default function Contact() {
           >
             <FaWhatsapp size={28} />
             <span>+387 66 955 693</span>
-          </Link>
+          </a>
           <Image
             src="/logo.png"
             alt="Charm"
