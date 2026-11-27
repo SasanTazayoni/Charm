@@ -1,126 +1,74 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import LightboxModal from "./LightboxModal";
-import { LanguageProvider } from "@/context/LanguageContext";
+import { LanguageProvider, type Language } from "@/context/LanguageContext";
+import { translations as tr } from "@/constants/translations";
+import { pressEscapeOn } from "@/test/dialog";
 import type { Photo } from "@/types/photo";
 
-vi.mock("react-dom", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("react-dom")>();
-  return { ...actual, createPortal: (node: React.ReactNode) => node };
-});
-
-const mockPhoto: Photo = {
-  url: "https://blob.vercel.com/gallery/photo1.jpg",
-  pathname: "gallery/photo1.jpg",
+const PHOTO: Photo = {
+  url: "https://store.public.blob.vercel-storage.com/gallery/nails.jpg",
+  pathname: "gallery/nails.jpg",
 };
+
+const renderLightbox = ({
+  isOpen = true,
+  photo = PHOTO as Photo | null,
+  onClose = vi.fn(),
+  language = "English" as Language,
+} = {}) =>
+  render(
+    <LanguageProvider initialLanguage={language}>
+      <LightboxModal isOpen={isOpen} isVisible={isOpen} onClose={onClose} photo={photo} />
+    </LanguageProvider>,
+  );
 
 describe("LightboxModal", () => {
   it("renders nothing when closed", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={false} isVisible={false} onClose={vi.fn()} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".lightbox-backdrop")).toBeNull();
+    renderLightbox({ isOpen: false });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("renders nothing when photo is null", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={vi.fn()} photo={null} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".lightbox-backdrop")).toBeNull();
+  it("renders nothing when open without a photo", () => {
+    renderLightbox({ photo: null });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("renders the backdrop when open", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={vi.fn()} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".lightbox-backdrop")).toBeTruthy();
+  it("shows the selected photo in a named dialog", () => {
+    renderLightbox();
+    expect(screen.getByRole("dialog", { name: tr.gallery.photoAlt.English })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: tr.gallery.photoAlt.English })).toHaveAttribute("src", PHOTO.url);
   });
 
-  it("renders the photo when open", () => {
-    render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={vi.fn()} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    expect(screen.getByAltText("Charm nail art")).toBeTruthy();
+  it("starts with focus on the close button", () => {
+    renderLightbox();
+    expect(screen.getByRole("button", { name: tr.gallery.closeLabel.English })).toHaveFocus();
   });
 
-  it("applies visible class when isVisible is true", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={vi.fn()} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".lightbox-backdrop-visible")).toBeTruthy();
-  });
-
-  it("does not apply visible class when isVisible is false", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={false} onClose={vi.fn()} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".lightbox-backdrop-visible")).toBeNull();
-  });
-
-  it("calls onClose when the close button is clicked", () => {
+  it("closes from the close button", async () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={onClose} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    fireEvent.click(container.querySelector(".lightbox-close")!);
+    renderLightbox({ onClose });
+    await userEvent.click(screen.getByRole("button", { name: tr.gallery.closeLabel.English }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("calls onClose when the backdrop is clicked", () => {
+  it("closes on Escape", () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={onClose} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    fireEvent.click(container.querySelector(".lightbox-backdrop")!);
+    renderLightbox({ onClose });
+    pressEscapeOn(screen.getByRole("dialog"));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("calls onClose when Escape is pressed", () => {
+  it("does not close when the photo itself is clicked", async () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={onClose} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    fireEvent.keyDown(container.querySelector(".lightbox-backdrop")!, { key: "Escape" });
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it("does not call onClose when a non-Escape key is pressed", () => {
-    const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={onClose} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    fireEvent.keyDown(container.querySelector(".lightbox-backdrop")!, { key: "Enter" });
+    renderLightbox({ onClose });
+    await userEvent.click(screen.getByRole("img"));
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("does not call onClose when the modal content is clicked", () => {
-    const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <LightboxModal isOpen={true} isVisible={true} onClose={onClose} photo={mockPhoto} />
-      </LanguageProvider>
-    );
-    fireEvent.click(container.querySelector(".lightbox-modal")!);
-    expect(onClose).not.toHaveBeenCalled();
+  it("is labelled in Serbian when the language is Serbian", () => {
+    renderLightbox({ language: "Serbian" });
+    expect(screen.getByRole("dialog", { name: tr.gallery.photoAlt.Serbian })).toBeInTheDocument();
   });
 });

@@ -1,131 +1,64 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { translations as tr } from "@/constants/translations";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import PrivacyModal from "./PrivacyModal";
-import { LanguageProvider } from "@/context/LanguageContext";
+import { LanguageProvider, type Language } from "@/context/LanguageContext";
+import { translations as tr } from "@/constants/translations";
+import { pressEscapeOn } from "@/test/dialog";
 
-vi.mock("@/components/CascadeButton", () => ({
-  default: ({ children, onClick }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant: string }) => (
-    <button onClick={onClick}>{children}</button>
-  ),
-}));
+const renderPrivacy = ({ isOpen = true, onClose = vi.fn(), language = "English" as Language } = {}) =>
+  render(
+    <LanguageProvider initialLanguage={language}>
+      <PrivacyModal isOpen={isOpen} isVisible={isOpen} onClose={onClose} />
+    </LanguageProvider>,
+  );
 
 describe("PrivacyModal", () => {
   it("renders nothing when closed", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={false} isVisible={false} onClose={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".privacy-modal-backdrop")).toBeNull();
+    renderPrivacy({ isOpen: false });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("renders the backdrop when open", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".privacy-modal-backdrop")).toBeTruthy();
+  it("opens a dialog named by its heading", () => {
+    renderPrivacy();
+    expect(screen.getByRole("dialog", { name: tr.footer.privacyHeading.English })).toBeInTheDocument();
   });
 
-  it("renders the heading when open", () => {
-    render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(screen.getByText(tr.footer.privacyHeading.English)).toBeTruthy();
+  it("shows each paragraph of the notice separately", () => {
+    renderPrivacy();
+    const paragraphs = tr.footer.privacyBody.English.split("\n\n");
+    paragraphs.forEach((paragraph) => expect(screen.getByText(paragraph)).toBeInTheDocument());
   });
 
-  it("renders the body paragraphs when open", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelectorAll(".privacy-modal-text").length).toBeGreaterThan(0);
+  it("starts with focus on the close button", () => {
+    renderPrivacy();
+    expect(screen.getByRole("button", { name: tr.footer.privacyClose.English })).toHaveFocus();
   });
 
-  it("applies visible class when isVisible is true", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".privacy-modal-backdrop-visible")).toBeTruthy();
-  });
-
-  it("does not apply visible class when isVisible is false", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={false} onClose={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".privacy-modal-backdrop-visible")).toBeNull();
-  });
-
-  it("calls onClose when the close button is clicked", () => {
+  it("closes from the close button", async () => {
     const onClose = vi.fn();
-    render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={onClose} />
-      </LanguageProvider>
-    );
-    fireEvent.click(screen.getByText(tr.footer.privacyClose.English));
+    renderPrivacy({ onClose });
+    await userEvent.click(screen.getByRole("button", { name: tr.footer.privacyClose.English }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("calls onClose when the backdrop is clicked", () => {
+  it("closes on Escape", () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={onClose} />
-      </LanguageProvider>
-    );
-    fireEvent.click(container.querySelector(".privacy-modal-backdrop")!);
+    renderPrivacy({ onClose });
+    pressEscapeOn(screen.getByRole("dialog"));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("calls onClose when Escape is pressed", () => {
+  it("does not close when the notice text is clicked", async () => {
     const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={onClose} />
-      </LanguageProvider>
-    );
-    fireEvent.keyDown(container.querySelector(".privacy-modal-backdrop")!, { key: "Escape" });
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it("does not call onClose when a non-Escape key is pressed", () => {
-    const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={onClose} />
-      </LanguageProvider>
-    );
-    fireEvent.keyDown(container.querySelector(".privacy-modal-backdrop")!, { key: "Enter" });
+    renderPrivacy({ onClose });
+    await userEvent.click(screen.getByRole("heading", { name: tr.footer.privacyHeading.English }));
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("does not call onClose when the modal content is clicked", () => {
-    const onClose = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <PrivacyModal isOpen={true} isVisible={true} onClose={onClose} />
-      </LanguageProvider>
-    );
-    fireEvent.click(container.querySelector(".privacy-modal")!);
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it("renders Serbian heading when language is Serbian", () => {
-    render(
-      <LanguageProvider initialLanguage="Serbian">
-        <PrivacyModal isOpen={true} isVisible={true} onClose={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(screen.getByText(tr.footer.privacyHeading.Serbian)).toBeTruthy();
+  it("is shown in Serbian when the language is Serbian", () => {
+    renderPrivacy({ language: "Serbian" });
+    expect(screen.getByRole("dialog", { name: tr.footer.privacyHeading.Serbian })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: tr.footer.privacyClose.Serbian })).toBeInTheDocument();
   });
 });

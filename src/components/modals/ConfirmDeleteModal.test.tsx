@@ -1,129 +1,73 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { translations as tr } from "@/constants/translations";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
-import { LanguageProvider } from "@/context/LanguageContext";
+import { LanguageProvider, type Language } from "@/context/LanguageContext";
+import { translations as tr } from "@/constants/translations";
+import { pressEscapeOn } from "@/test/dialog";
 
-vi.mock("react-dom", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("react-dom")>();
-  return { ...actual, createPortal: (node: React.ReactNode) => node };
-});
-
-vi.mock("@/components/CascadeButton", () => ({
-  default: ({ children, onClick }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant: string }) => (
-    <button onClick={onClick}>{children}</button>
-  ),
-}));
+const renderConfirm = ({
+  isOpen = true,
+  onConfirm = vi.fn(),
+  onCancel = vi.fn(),
+  language = "English" as Language,
+} = {}) =>
+  render(
+    <LanguageProvider initialLanguage={language}>
+      <ConfirmDeleteModal isOpen={isOpen} isVisible={isOpen} onConfirm={onConfirm} onCancel={onCancel} />
+    </LanguageProvider>,
+  );
 
 describe("ConfirmDeleteModal", () => {
   it("renders nothing when closed", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={false} isVisible={false} onConfirm={vi.fn()} onCancel={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".admin-confirm-backdrop")).toBeNull();
+    renderConfirm({ isOpen: false });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("renders the modal when open", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".admin-confirm-modal")).toBeTruthy();
+  it("opens a dialog named by its question", () => {
+    renderConfirm();
+    expect(screen.getByRole("dialog", { name: tr.admin.confirmDelete.English })).toBeInTheDocument();
   });
 
-  it("applies visible class when isVisible is true", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".admin-confirm-backdrop-visible")).toBeTruthy();
+  it("starts with focus on Cancel so Enter cannot delete by accident", () => {
+    renderConfirm();
+    expect(screen.getByRole("button", { name: tr.admin.cancel.English })).toHaveFocus();
   });
 
-  it("does not apply visible class when isVisible is false", () => {
-    const { container } = render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={false} onConfirm={vi.fn()} onCancel={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(container.querySelector(".admin-confirm-backdrop-visible")).toBeNull();
-  });
-
-  it("renders the confirmation text when open", () => {
-    render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(screen.getByText(tr.admin.confirmDelete.English)).toBeTruthy();
-  });
-
-  it("calls onConfirm when the delete button is clicked", () => {
+  it("confirms from the Delete button", async () => {
     const onConfirm = vi.fn();
-    render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={onConfirm} onCancel={vi.fn()} />
-      </LanguageProvider>
-    );
-    fireEvent.click(screen.getByText(tr.admin.delete.English));
+    renderConfirm({ onConfirm });
+    await userEvent.click(screen.getByRole("button", { name: tr.admin.delete.English }));
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
-  it("calls onCancel when the cancel button is clicked", () => {
+  it("cancels from the Cancel button", async () => {
     const onCancel = vi.fn();
-    render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={onCancel} />
-      </LanguageProvider>
-    );
-    fireEvent.click(screen.getByText(tr.admin.cancel.English));
+    renderConfirm({ onCancel });
+    await userEvent.click(screen.getByRole("button", { name: tr.admin.cancel.English }));
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
-  it("calls onCancel when the backdrop is clicked", () => {
+  it("cancels on Escape", () => {
     const onCancel = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={onCancel} />
-      </LanguageProvider>
-    );
-    fireEvent.click(container.querySelector(".admin-confirm-backdrop")!);
+    renderConfirm({ onCancel });
+    pressEscapeOn(screen.getByRole("dialog"));
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
-  it("does not call onCancel when the modal content is clicked", () => {
+  it("cancels when the backdrop is clicked", async () => {
     const onCancel = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={onCancel} />
-      </LanguageProvider>
-    );
-    fireEvent.click(container.querySelector(".admin-confirm-modal")!);
-    expect(onCancel).not.toHaveBeenCalled();
-  });
-
-  it("calls onCancel when Escape is pressed on the backdrop", () => {
-    const onCancel = vi.fn();
-    const { container } = render(
-      <LanguageProvider>
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={onCancel} />
-      </LanguageProvider>
-    );
-    fireEvent.keyDown(container.querySelector(".admin-confirm-backdrop")!, { key: "Escape" });
+    const onConfirm = vi.fn();
+    renderConfirm({ onCancel, onConfirm });
+    await userEvent.click(screen.getByRole("dialog"));
     expect(onCancel).toHaveBeenCalledOnce();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it("renders Serbian text when language is Serbian", () => {
-    render(
-      <LanguageProvider initialLanguage="Serbian">
-        <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={vi.fn()} />
-      </LanguageProvider>
-    );
-    expect(screen.getByText(tr.admin.confirmDelete.Serbian)).toBeTruthy();
-    expect(screen.getByText(tr.admin.cancel.Serbian)).toBeTruthy();
-    expect(screen.getByText(tr.admin.delete.Serbian)).toBeTruthy();
+  it("is shown in Serbian when the language is Serbian", () => {
+    renderConfirm({ language: "Serbian" });
+    expect(screen.getByRole("dialog", { name: tr.admin.confirmDelete.Serbian })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: tr.admin.cancel.Serbian })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: tr.admin.delete.Serbian })).toBeInTheDocument();
   });
 });

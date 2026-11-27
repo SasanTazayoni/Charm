@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import CascadeButton from "@/components/CascadeButton";
+import Modal from "@/components/modals/Modal";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 
@@ -15,25 +14,19 @@ type Props = {
 
 export default function ConfirmDeleteModal({ isOpen, isVisible, onConfirm, onCancel }: Props) {
   const { language } = useLanguage();
-  const cancelRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (isOpen) cancelRef.current?.focus();
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div
-      className={`admin-confirm-backdrop ${isVisible ? "admin-confirm-backdrop-visible" : ""}`}
-      onClick={onCancel}
-      onKeyDown={(e) => e.key === "Escape" && onCancel()}
+  return (
+    <Modal
+      isOpen={isOpen}
+      isVisible={isVisible}
+      onClose={onCancel}
+      className="confirm-delete-dialog"
+      labelledBy="confirm-delete-heading"
     >
-      <div className="admin-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-heading" onClick={(e) => e.stopPropagation()}>
+      <div className="admin-confirm-modal">
         <p id="confirm-delete-heading" className="admin-confirm-text">{tr.admin.confirmDelete[language]}</p>
         <div className="admin-confirm-actions">
           <CascadeButton
-            ref={cancelRef}
             variant="pink-outline"
             className="pink-outline-button admin-confirm-cancel"
             onClick={onCancel}
@@ -49,7 +42,6 @@ export default function ConfirmDeleteModal({ isOpen, isVisible, onConfirm, onCan
           </CascadeButton>
         </div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
