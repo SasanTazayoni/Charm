@@ -7,6 +7,7 @@ import axios from "axios";
 import CascadeButton from "@/components/CascadeButton";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
+import { localizedPath } from "@/lib/i18n";
 
 export default function AdminLogin() {
   const { language } = useLanguage();
@@ -22,7 +23,7 @@ export default function AdminLogin() {
 
     try {
       await axios.post("/api/admin/login", { password });
-      router.push("/admin");
+      router.push(localizedPath(language, "/admin"));
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;

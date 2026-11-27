@@ -36,6 +36,18 @@ describe("AdminLogin", () => {
     });
   });
 
+  it("redirects to the Serbian admin page after a Serbian login", async () => {
+    vi.mocked(axios.post).mockResolvedValue({});
+
+    render(<LanguageProvider language="Serbian"><AdminLogin /></LanguageProvider>);
+    fireEvent.change(screen.getByPlaceholderText(tr.adminLogin.passwordPlaceholder.Serbian), { target: { value: "correct" } });
+    fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.Serbian }));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith("/sr/admin");
+    });
+  });
+
   it("disables the submit button while loading", async () => {
     vi.mocked(axios.post).mockReturnValue(new Promise(() => {}));
 
@@ -113,7 +125,7 @@ describe("AdminLogin", () => {
       vi.mocked(axios.post).mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
       vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
 
-      render(<LanguageProvider initialLanguage="Serbian"><AdminLogin /></LanguageProvider>);
+      render(<LanguageProvider language="Serbian"><AdminLogin /></LanguageProvider>);
       fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.Serbian }));
 
       await waitFor(() => {
@@ -125,7 +137,7 @@ describe("AdminLogin", () => {
       vi.mocked(axios.post).mockRejectedValue({ isAxiosError: true, response: { status: 500 } });
       vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
 
-      render(<LanguageProvider initialLanguage="Serbian"><AdminLogin /></LanguageProvider>);
+      render(<LanguageProvider language="Serbian"><AdminLogin /></LanguageProvider>);
       fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.Serbian }));
 
       await waitFor(() => {
@@ -137,7 +149,7 @@ describe("AdminLogin", () => {
       vi.mocked(axios.post).mockRejectedValue({ isAxiosError: true, response: undefined });
       vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
 
-      render(<LanguageProvider initialLanguage="Serbian"><AdminLogin /></LanguageProvider>);
+      render(<LanguageProvider language="Serbian"><AdminLogin /></LanguageProvider>);
       fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.Serbian }));
 
       await waitFor(() => {
@@ -149,7 +161,7 @@ describe("AdminLogin", () => {
       vi.mocked(axios.post).mockRejectedValue({ isAxiosError: true, response: { status: 418 } });
       vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
 
-      render(<LanguageProvider initialLanguage="Serbian"><AdminLogin /></LanguageProvider>);
+      render(<LanguageProvider language="Serbian"><AdminLogin /></LanguageProvider>);
       fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.Serbian }));
 
       await waitFor(() => {
@@ -161,7 +173,7 @@ describe("AdminLogin", () => {
       vi.mocked(axios.post).mockRejectedValue(new Error("unexpected"));
       vi.spyOn(axios, "isAxiosError").mockReturnValue(false);
 
-      render(<LanguageProvider initialLanguage="Serbian"><AdminLogin /></LanguageProvider>);
+      render(<LanguageProvider language="Serbian"><AdminLogin /></LanguageProvider>);
       fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.Serbian }));
 
       await waitFor(() => {

@@ -1,4 +1,4 @@
-import type { Language } from "@/context/LanguageContext";
+import type { Language } from "@/lib/i18n";
 import { MAX_UPLOAD_MB } from "@/constants/upload";
 
 type TranslationPair = Record<Language, string>;
@@ -8,6 +8,13 @@ function createTranslation(en: string, sr: string): TranslationPair {
 }
 
 export const translations = {
+  meta: {
+    description: createTranslation(
+      "Charm by Mirjana — professional nail artist based in Bijeljina, Bosnia & Herzegovina, specialising in nail art, gel nails, and manicure. Book your appointment today.",
+      "Charm by Mirjana — profesionalna umjetnica nokta iz Bijeljine, Bosna i Hercegovina, specijalizovana za nail art, gel nokte i manikir. Zakažite svoj termin već danas.",
+    ),
+  },
+
   navbar: {
     about:   createTranslation("About",   "O nama"),
     pricing: createTranslation("Pricing", "Cjenovnik"),

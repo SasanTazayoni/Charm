@@ -14,6 +14,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 import { IMAGE_INPUT_ACCEPT, MAX_UPLOAD_BYTES } from "@/constants/upload";
 import { fetchWithRetry } from "@/lib/fetchWithRetry";
+import { localizedPath } from "@/lib/i18n";
 import { toGalleryPathname } from "@/lib/galleryPath";
 import { prepareImageForUpload } from "@/lib/prepareImageForUpload";
 import type { Photo } from "@/types/photo";
@@ -49,7 +50,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     const handlePageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) router.push("/admin/login");
+      if (e.persisted) router.push(localizedPath(languageRef.current, "/admin/login"));
     };
     window.addEventListener("pageshow", handlePageShow);
     return () => window.removeEventListener("pageshow", handlePageShow);
@@ -152,7 +153,7 @@ export default function AdminPage() {
 
   const handleLogout = async () => {
     await axios.post("/api/admin/logout");
-    router.push("/admin/login");
+    router.push(localizedPath(language, "/admin/login"));
   };
 
   return (

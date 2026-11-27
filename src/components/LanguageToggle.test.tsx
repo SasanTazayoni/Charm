@@ -1,37 +1,63 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { setCookie } from "cookies-next";
 import LanguageToggle from "./LanguageToggle";
-import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
+import { LanguageProvider, type Language } from "@/context/LanguageContext";
+import { translations as tr } from "@/constants/translations";
+import { LANGUAGE_COOKIE, LANGUAGE_COOKIE_MAX_AGE_SECONDS } from "@/lib/i18n";
 
-function LanguageDisplay() {
-  const { language } = useLanguage();
-  return <span data-testid="language">{language}</span>;
-}
+const mockPush = vi.fn();
+let mockPathname = "/";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+  usePathname: () => mockPathname,
+}));
+vi.mock("cookies-next", () => ({ setCookie: vi.fn() }));
+
+const renderToggle = (language: Language, pathname: string) => {
+  mockPathname = pathname;
+  render(
+    <LanguageProvider language={language}>
+      <LanguageToggle />
+    </LanguageProvider>,
+  );
+};
 
 describe("LanguageToggle", () => {
-  it("toggles from English to Serbian on click", () => {
-    render(
-      <LanguageProvider>
-        <LanguageToggle />
-        <LanguageDisplay />
-      </LanguageProvider>
-    );
-
-    expect(screen.getByTestId("language").textContent).toBe("English");
-    fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByTestId("language").textContent).toBe("Serbian");
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  it("toggles back to English from Serbian", () => {
-    render(
-      <LanguageProvider initialLanguage="Serbian">
-        <LanguageToggle />
-        <LanguageDisplay />
-      </LanguageProvider>
-    );
+  it("shows the current language", () => {
+    renderToggle("Serbian", "/sr");
+    expect(screen.getByText(tr.languageToggle.currentLanguage.Serbian)).toBeInTheDocument();
+  });
 
-    expect(screen.getByTestId("language").textContent).toBe("Serbian");
-    fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByTestId("language").textContent).toBe("English");
+  it("switches from English to the Serbian page and remembers the choice", async () => {
+    renderToggle("English", "/");
+    await userEvent.click(screen.getByRole("button", { name: tr.languageToggle.button.English }));
+
+    expect(setCookie).toHaveBeenCalledWith(LANGUAGE_COOKIE, "Serbian", {
+      maxAge: LANGUAGE_COOKIE_MAX_AGE_SECONDS,
+      path: "/",
+      sameSite: "lax",
+    });
+    expect(mockPush).toHaveBeenCalledWith("/sr", { scroll: false });
+  });
+
+  it("switches from Serbian back to the English page", async () => {
+    renderToggle("Serbian", "/sr");
+    await userEvent.click(screen.getByRole("button", { name: tr.languageToggle.button.Serbian }));
+
+    expect(setCookie).toHaveBeenCalledWith(LANGUAGE_COOKIE, "English", expect.any(Object));
+    expect(mockPush).toHaveBeenCalledWith("/", { scroll: false });
+  });
+
+  it("keeps the visitor on the same page in the other language", async () => {
+    renderToggle("Serbian", "/sr/admin/login");
+    await userEvent.click(screen.getByRole("button"));
+    expect(mockPush).toHaveBeenCalledWith("/admin/login", { scroll: false });
   });
 });

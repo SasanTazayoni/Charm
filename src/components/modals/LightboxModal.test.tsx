@@ -19,7 +19,7 @@ const renderLightbox = ({
   language = "English" as Language,
 } = {}) =>
   render(
-    <LanguageProvider initialLanguage={language}>
+    <LanguageProvider language={language}>
       <LightboxModal isOpen={isOpen} isVisible={isOpen} onClose={onClose} photo={photo} />
     </LanguageProvider>,
   );

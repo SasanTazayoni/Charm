@@ -8,7 +8,7 @@ import { pressEscapeOn } from "@/test/dialog";
 
 const renderCertificate = ({ isOpen = true, onClose = vi.fn(), language = "English" as Language } = {}) =>
   render(
-    <LanguageProvider initialLanguage={language}>
+    <LanguageProvider language={language}>
       <CertificateModal isOpen={isOpen} isVisible={isOpen} onClose={onClose} />
     </LanguageProvider>,
   );

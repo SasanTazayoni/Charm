@@ -515,10 +515,24 @@ describe("AdminPage", () => {
     });
   });
 
+  it("redirects to the Serbian login on logout from the Serbian admin", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: [] });
+    vi.mocked(axios.post).mockResolvedValue({});
+
+    render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
+    await waitFor(() => expect(screen.getByText(tr.admin.empty.Serbian)).toBeTruthy());
+
+    fireEvent.click(screen.getByText(tr.admin.logout.Serbian));
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith("/sr/admin/login");
+    });
+  });
+
   describe("when language is Serbian", () => {
     it("shows Serbian error message when fetch fails", async () => {
       vi.mocked(axios.get).mockRejectedValue(new Error("Network error"));
-      render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => {
         expect(screen.getByText(tr.admin.loadError.Serbian)).toBeTruthy();
       });
@@ -526,7 +540,7 @@ describe("AdminPage", () => {
 
     it("shows Serbian empty state when no photos", async () => {
       vi.mocked(axios.get).mockResolvedValue({ data: [] });
-      render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => {
         expect(screen.getByText(tr.admin.empty.Serbian)).toBeTruthy();
       });
@@ -535,7 +549,7 @@ describe("AdminPage", () => {
     it("shows Serbian error when uploading a duplicate file name", async () => {
       vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
 
-      const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      const { container } = render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
 
       const input = screen.getByTestId("upload-input");
@@ -552,7 +566,7 @@ describe("AdminPage", () => {
       vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
       vi.mocked(axios.post).mockResolvedValue({ data: { url: "https://blob.vercel.com/gallery/test.jpg", pathname: "gallery/test.jpg" } });
 
-      const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      const { container } = render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
 
       const input = screen.getByTestId("upload-input");
@@ -572,7 +586,7 @@ describe("AdminPage", () => {
       });
       vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
 
-      const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      const { container } = render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
 
       const input = screen.getByTestId("upload-input");
@@ -592,7 +606,7 @@ describe("AdminPage", () => {
       });
       vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
 
-      const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      const { container } = render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
 
       const input = screen.getByTestId("upload-input");
@@ -612,7 +626,7 @@ describe("AdminPage", () => {
       });
       vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
 
-      const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      const { container } = render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
 
       const input = screen.getByTestId("upload-input");
@@ -628,7 +642,7 @@ describe("AdminPage", () => {
       vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
       vi.mocked(axios.delete).mockResolvedValue({});
 
-      const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      const { container } = render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
       fireEvent.click(screen.getByText(tr.admin.delete.Serbian));
 
@@ -641,7 +655,7 @@ describe("AdminPage", () => {
       vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
       vi.mocked(axios.delete).mockRejectedValue(new Error("Network error"));
 
-      const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
+      const { container } = render(<LanguageProvider language="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
       fireEvent.click(screen.getByText(tr.admin.delete.Serbian));
 

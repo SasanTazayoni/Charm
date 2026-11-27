@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
@@ -8,14 +9,16 @@ import Footer from "@/components/Footer";
 import ScrollToTop from "@/components/ScrollToTop";
 import LanguageToggle from "@/components/LanguageToggle";
 import Divider from "@/components/Divider";
-import { LanguageProvider, type Language } from "@/context/LanguageContext";
-import { cookies } from "next/headers";
+import { isLocale, languageFromLocale, DEFAULT_LANGUAGE } from "@/lib/i18n";
+import { homeMetadata } from "@/lib/siteMetadata";
 
-export default async function Home() {
-  const cookieStore = await cookies();
-  const initialLanguage = (cookieStore.get("language")?.value ?? "English") as Language;
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return homeMetadata(isLocale(lang) ? languageFromLocale(lang) : DEFAULT_LANGUAGE);
+}
+
+export default function Home() {
   return (
-    <LanguageProvider initialLanguage={initialLanguage}>
     <main>
       <Navbar />
       <div className="language-toggle-hero">
@@ -32,6 +35,5 @@ export default async function Home() {
       <Footer />
       <ScrollToTop />
     </main>
-    </LanguageProvider>
   );
 }

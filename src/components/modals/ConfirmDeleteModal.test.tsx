@@ -13,7 +13,7 @@ const renderConfirm = ({
   language = "English" as Language,
 } = {}) =>
   render(
-    <LanguageProvider initialLanguage={language}>
+    <LanguageProvider language={language}>
       <ConfirmDeleteModal isOpen={isOpen} isVisible={isOpen} onConfirm={onConfirm} onCancel={onCancel} />
     </LanguageProvider>,
   );

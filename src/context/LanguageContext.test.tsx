@@ -1,52 +1,25 @@
-import { describe, it, expect, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { LanguageProvider, useLanguage } from "./LanguageContext";
-import * as cookiesNext from "cookies-next";
 
 describe("LanguageContext", () => {
-  describe("useLanguage", () => {
-    it("throws if used outside of LanguageProvider", () => {
-      expect(() => renderHook(() => useLanguage())).toThrow(
-        "useLanguage must be used within a LanguageProvider"
-      );
-    });
-
-    it("returns the initial language as English by default", () => {
-      const { result } = renderHook(() => useLanguage(), {
-        wrapper: LanguageProvider,
-      });
-
-      expect(result.current.language).toBe("English");
-    });
+  it("throws if used outside of LanguageProvider", () => {
+    expect(() => renderHook(() => useLanguage())).toThrow(
+      "useLanguage must be used within a LanguageProvider",
+    );
   });
 
-  describe("setLanguage", () => {
-    it("updates the language", async () => {
-      const { result } = renderHook(() => useLanguage(), {
-        wrapper: LanguageProvider,
-      });
+  it("defaults to English", () => {
+    const { result } = renderHook(() => useLanguage(), { wrapper: LanguageProvider });
+    expect(result.current.language).toBe("English");
+  });
 
-      await act(async () => {
-        result.current.setLanguage("Serbian");
-      });
-
-      expect(result.current.language).toBe("Serbian");
-    });
-
-    it("sets a cookie when language changes", async () => {
-      const setCookieSpy = vi.spyOn(cookiesNext, "setCookie");
-
-      const { result } = renderHook(() => useLanguage(), {
-        wrapper: LanguageProvider,
-      });
-
-      await act(async () => {
-        result.current.setLanguage("Serbian");
-      });
-
-      expect(setCookieSpy).toHaveBeenCalledWith("language", "Serbian", {
-        maxAge: 60 * 60 * 24 * 365,
-      });
-    });
+  it("provides the language it is given", () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <LanguageProvider language="Serbian">{children}</LanguageProvider>
+    );
+    const { result } = renderHook(() => useLanguage(), { wrapper });
+    expect(result.current.language).toBe("Serbian");
   });
 });
