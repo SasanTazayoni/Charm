@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode, type SyntheticEvent } from "react";
+import { restoreFocus } from "@/lib/focus";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -21,14 +22,14 @@ export default function Modal({ isOpen, isVisible, onClose, className, labelledB
     if (!isOpen || !dialog) return;
 
     const previouslyFocused = document.activeElement;
-    if (!dialog.open) dialog.showModal();
+    dialog.showModal();
     if (!dialog.contains(document.activeElement)) {
       (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus();
     }
 
     return () => {
       if (dialog.open) dialog.close();
-      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+      restoreFocus(previouslyFocused);
     };
   }, [isOpen]);
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { useState } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "./Modal";
 import { pressEscapeOn } from "@/test/dialog";
@@ -68,6 +68,18 @@ describe("Modal", () => {
     expect(screen.getByRole("button", { name: "First action" })).toHaveFocus();
   });
 
+  it("leaves focus on a field marked autoFocus instead of moving it", () => {
+    renderModal({
+      children: (
+        <div>
+          <button>First action</button>
+          <input aria-label="Search" autoFocus />
+        </div>
+      ),
+    });
+    expect(screen.getByRole("textbox", { name: "Search" })).toHaveFocus();
+  });
+
   it("focuses the dialog itself when it has nothing focusable", () => {
     renderModal({ children: <p>Only text</p> });
     expect(screen.getByRole("dialog")).toHaveFocus();
@@ -124,6 +136,19 @@ describe("Modal", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it("stays in sync when the browser closes the dialog by itself", async () => {
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close");
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    await userEvent.click(opener);
+
+    act(() => (screen.getByRole("dialog") as HTMLDialogElement).close());
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(close).toHaveBeenCalledOnce();
     expect(opener).toHaveFocus();
   });
 
