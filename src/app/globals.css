@@ -1335,3 +1335,18 @@ body {
 .not-found-button {
   padding: 0.75rem 2rem;
 }
+
+.not-found-translation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
