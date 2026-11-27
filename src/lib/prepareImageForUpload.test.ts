@@ -62,6 +62,12 @@ describe("prepareImageForUpload", () => {
     expect(canvas.toBlob).toHaveBeenCalledWith(expect.any(Function), "image/jpeg", 0.85);
   });
 
+  it("adds a .jpg extension to a shrunk photo whose name had none", async () => {
+    stubBitmap(6000, 4000);
+    const result = await prepareImageForUpload(photo("IMG_0001", 1000));
+    expect(result.name).toBe("IMG_0001.jpg");
+  });
+
   it("keeps the shape of portrait photos", async () => {
     stubBitmap(3000, 6000);
     await prepareImageForUpload(photo("portrait.jpg", 1000, "image/jpeg"));

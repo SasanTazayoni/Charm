@@ -32,6 +32,7 @@ describe("splitLocale", () => {
     ["/sr/admin/login", "sr", "/admin/login"],
     ["/en/admin", "en", "/admin"],
     ["/srpski", null, "/srpski"],
+    ["", null, ""],
   ])("splits %j into locale %j and path %j", (pathname, locale, path) => {
     expect(splitLocale(pathname)).toEqual({ locale, path });
   });
