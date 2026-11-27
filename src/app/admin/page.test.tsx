@@ -4,6 +4,8 @@ import { translations as tr } from "@/constants/translations";
 import AdminPage from "./page";
 import { LanguageProvider } from "@/context/LanguageContext";
 import axios from "axios";
+import { prepareImageForUpload } from "@/lib/prepareImageForUpload";
+import { MAX_UPLOAD_BYTES } from "@/constants/upload";
 
 const mockPush = vi.fn();
 
@@ -38,6 +40,9 @@ vi.mock("@/components/modals/ConfirmDeleteModal", async () => {
 });
 vi.mock("@/lib/fetchWithRetry", () => ({
   fetchWithRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
+}));
+vi.mock("@/lib/prepareImageForUpload", () => ({
+  prepareImageForUpload: vi.fn(async (file: File) => file),
 }));
 
 const mockPhotos = [
@@ -106,7 +111,7 @@ describe("AdminPage", () => {
     expect(screen.queryByText(tr.admin.uploadSuccess.English)).toBeNull();
   });
 
-  it("shows no error message when upload throws non-axios error", async () => {
+  it("shows the generic upload error when upload throws a non-axios error", async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
     vi.mocked(axios.post).mockRejectedValue(new Error("unexpected"));
     vi.spyOn(axios, "isAxiosError").mockReturnValue(false);
@@ -118,8 +123,81 @@ describe("AdminPage", () => {
     const file = new File(["content"], "test.jpg", { type: "image/jpeg" });
     fireEvent.change(input, { target: { files: [file] } });
 
+    await waitFor(() => {
+      expect(screen.getByText(tr.admin.uploadError.English)).toBeTruthy();
+    });
+  });
+
+  it("uploads the shrunk version of the selected photo", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
+    vi.mocked(axios.post).mockResolvedValue({ data: { url: "https://blob.vercel.com/gallery/big.jpg", pathname: "gallery/big.jpg" } });
+    const shrunk = new File(["small"], "big.jpg", { type: "image/jpeg" });
+    vi.mocked(prepareImageForUpload).mockResolvedValueOnce(shrunk);
+
+    const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
     await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
-    expect(container.querySelector(".admin-upload-error")).toBeNull();
+
+    const original = new File(["a much larger original"], "big.png", { type: "image/png" });
+    fireEvent.change(screen.getByTestId("upload-input"), { target: { files: [original] } });
+
+    await waitFor(() => expect(vi.mocked(axios.post)).toHaveBeenCalled());
+    expect(prepareImageForUpload).toHaveBeenCalledWith(original);
+    const sent = vi.mocked(axios.post).mock.calls[0][1] as FormData;
+    expect(sent.get("file")).toBe(shrunk);
+  });
+
+  it("refuses a photo that is still too large after shrinking, without uploading", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
+    vi.mocked(prepareImageForUpload).mockResolvedValueOnce(
+      new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], "huge.jpg", { type: "image/jpeg" }),
+    );
+
+    const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
+
+    fireEvent.change(screen.getByTestId("upload-input"), {
+      target: { files: [new File(["x"], "huge.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(tr.admin.uploadErrorFileTooLarge.English)).toBeTruthy();
+    });
+    expect(vi.mocked(axios.post)).not.toHaveBeenCalled();
+  });
+
+  it("spots a duplicate by the cleaned-up name the server will store", async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: [{ url: "https://blob.vercel.com/gallery/My-nails.jpg", pathname: "gallery/My-nails.jpg" }],
+    });
+
+    const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
+
+    fireEvent.change(screen.getByTestId("upload-input"), {
+      target: { files: [new File(["x"], "My nails.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(tr.admin.uploadErrorDuplicate.English)).toBeTruthy();
+    });
+    expect(vi.mocked(axios.post)).not.toHaveBeenCalled();
+  });
+
+  it("shows the duplicate error when the server reports a name clash", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
+    vi.mocked(axios.post).mockRejectedValue({ isAxiosError: true, response: { status: 409, data: {} } });
+    vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
+
+    const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
+
+    fireEvent.change(screen.getByTestId("upload-input"), {
+      target: { files: [new File(["x"], "test.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(tr.admin.uploadErrorDuplicate.English)).toBeTruthy();
+    });
   });
 
   it("shows invalid file type error on 400", async () => {
@@ -280,7 +358,7 @@ describe("AdminPage", () => {
       expect(vi.mocked(axios.put)).not.toHaveBeenCalled();
     });
 
-    it("shows no error when replace throws a non-axios error", async () => {
+    it("shows the replace error when replace throws a non-axios error", async () => {
       vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
       vi.mocked(axios.put).mockRejectedValue(new Error("unexpected"));
       vi.spyOn(axios, "isAxiosError").mockReturnValue(false);
@@ -293,8 +371,30 @@ describe("AdminPage", () => {
       const file = new File(["content"], "new.jpg", { type: "image/jpeg" });
       fireEvent.change(replaceInput, { target: { files: [file] } });
 
-      await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
-      expect(container.querySelector(".admin-upload-error")).toBeNull();
+      await waitFor(() => {
+        expect(screen.getByText(tr.admin.replaceError.English)).toBeTruthy();
+      });
+    });
+
+    it("allows replacing a photo with a file of the same name", async () => {
+      vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
+      vi.mocked(axios.put).mockResolvedValue({
+        data: { url: "https://blob.vercel.com/gallery/photo1-x7k2.jpg", pathname: "gallery/photo1-x7k2.jpg" },
+      });
+
+      const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
+      await waitFor(() => expect(container.querySelector(".admin-replace-button")).toBeTruthy());
+
+      fireEvent.click(container.querySelectorAll(".admin-replace-button")[0]);
+      fireEvent.change(screen.getByTestId("replace-input"), {
+        target: { files: [new File(["edited"], "photo1.jpg", { type: "image/jpeg" })] },
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText(tr.admin.replaceSuccess.English)).toBeTruthy();
+      });
+      const sent = vi.mocked(axios.put).mock.calls[0][1] as FormData;
+      expect(sent.get("url")).toBe(mockPhotos[0].url);
     });
 
     it("shows success message after replace", async () => {

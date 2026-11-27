@@ -12,8 +12,10 @@ import Footer from "@/components/Footer";
 import ConfirmDeleteModal from "@/components/modals/ConfirmDeleteModal";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
-import { GALLERY_PREFIX } from "@/constants/blob";
+import { IMAGE_INPUT_ACCEPT, MAX_UPLOAD_BYTES } from "@/constants/upload";
 import { fetchWithRetry } from "@/lib/fetchWithRetry";
+import { toGalleryPathname } from "@/lib/galleryPath";
+import { prepareImageForUpload } from "@/lib/prepareImageForUpload";
 import type { Photo } from "@/types/photo";
 
 type StatusMessage = { text: string; type: "success" | "error" } | null;
@@ -53,39 +55,46 @@ export default function AdminPage() {
     return () => window.removeEventListener("pageshow", handlePageShow);
   }, [router]);
 
+  const uploadErrorText = (error: unknown, fallback: string) => {
+    const code = axios.isAxiosError(error) ? error.response?.status : undefined;
+    if (code === 400) return tr.admin.uploadErrorInvalidFile[language];
+    if (code === 409) return tr.admin.uploadErrorDuplicate[language];
+    if (code === 413) return tr.admin.uploadErrorFileTooLarge[language];
+    return fallback;
+  };
+
+  const prepareSelectedFile = async (selectedFile: File, replacingUrl?: string) => {
+    const file = await prepareImageForUpload(selectedFile);
+    const pathname = toGalleryPathname(file.name);
+    if (photos.some((photo) => photo.pathname === pathname && photo.url !== replacingUrl)) {
+      setStatus({ text: tr.admin.uploadErrorDuplicate[language], type: "error" });
+      return null;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setStatus({ text: tr.admin.uploadErrorFileTooLarge[language], type: "error" });
+      return null;
+    }
+    return file;
+  };
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const selectedFile = files[0];
-    const fileAlreadyExists = photos.some((photo) => photo.pathname === `${GALLERY_PREFIX}${selectedFile.name}`);
-    if (fileAlreadyExists) {
-      setStatus({ text: tr.admin.uploadErrorDuplicate[language], type: "error" });
-      fileInputRef.current!.value = "";
-      return;
-    }
-
     setUploading(true);
     setStatus(null);
-    const formData = new FormData();
-    formData.append("file", selectedFile);
 
     try {
+      const file = await prepareSelectedFile(files[0]);
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
       const response = await axios.post<Photo>("/api/upload", formData);
       setPhotos((prev) => [...prev, response.data]);
       setStatus({ text: tr.admin.uploadSuccess[language], type: "success" });
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const code = error.response?.status;
-        setStatus({
-          text: code === 400
-              ? tr.admin.uploadErrorInvalidFile[language]
-              : code === 413
-                ? tr.admin.uploadErrorFileTooLarge[language]
-                : tr.admin.uploadError[language],
-          type: "error",
-        });
-      }
+      setStatus({ text: uploadErrorText(error, tr.admin.uploadError[language]), type: "error" });
     } finally {
       setUploading(false);
       fileInputRef.current!.value = "";
@@ -119,39 +128,21 @@ export default function AdminPage() {
     const targetUrl = replaceTargetRef.current;
     if (!files || files.length === 0 || !targetUrl) return;
 
-    const selectedFile = files[0];
-    const fileAlreadyExists = photos.some(
-      (photo) => photo.pathname === `${GALLERY_PREFIX}${selectedFile.name}` && photo.url !== targetUrl,
-    );
-
-    if (fileAlreadyExists) {
-      setStatus({ text: tr.admin.uploadErrorDuplicate[language], type: "error" });
-      replaceFileInputRef.current!.value = "";
-      return;
-    }
-
     setReplacingUrl(targetUrl);
     setStatus(null);
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-    formData.append("url", targetUrl);
 
     try {
+      const file = await prepareSelectedFile(files[0], targetUrl);
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("url", targetUrl);
       const response = await axios.put<Photo>("/api/replace", formData);
       setPhotos((prev) => prev.map((photo) => (photo.url === targetUrl ? response.data : photo)));
       setStatus({ text: tr.admin.replaceSuccess[language], type: "success" });
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const code = error.response?.status;
-        setStatus({
-          text: code === 400
-            ? tr.admin.uploadErrorInvalidFile[language]
-            : code === 413
-              ? tr.admin.uploadErrorFileTooLarge[language]
-              : tr.admin.replaceError[language],
-          type: "error",
-        });
-      }
+      setStatus({ text: uploadErrorText(error, tr.admin.replaceError[language]), type: "error" });
     } finally {
       setReplacingUrl(null);
       replaceTargetRef.current = null;
@@ -202,7 +193,7 @@ export default function AdminPage() {
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={IMAGE_INPUT_ACCEPT}
           className="admin-file-input"
           data-testid="upload-input"
           onChange={handleUpload}
@@ -210,7 +201,7 @@ export default function AdminPage() {
         <input
           ref={replaceFileInputRef}
           type="file"
-          accept="image/*"
+          accept={IMAGE_INPUT_ACCEPT}
           className="admin-file-input"
           data-testid="replace-input"
           onChange={handleReplaceSelect}

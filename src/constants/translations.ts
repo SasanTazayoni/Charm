@@ -1,4 +1,5 @@
 import type { Language } from "@/context/LanguageContext";
+import { MAX_UPLOAD_MB } from "@/constants/upload";
 
 type TranslationPair = Record<Language, string>;
 
@@ -85,7 +86,7 @@ export const translations = {
     uploadError:            createTranslation("Upload failed. Please try again.", "Došlo je do greške. Pokušajte ponovo."),
     uploadErrorDuplicate:   createTranslation("A photo with that name already exists. Rename the file and try again.", "Fotografija s tim imenom već postoji. Preimenujte fajl i pokušajte ponovo."),
     uploadErrorInvalidFile: createTranslation("Invalid file type. Only JPEG, PNG and WebP are allowed.", "Nevažeći tip fajla. Dozvoljeni su samo JPEG, PNG i WebP."),
-    uploadErrorFileTooLarge: createTranslation("File too large. Maximum size is 10MB.", "Fajl je preveć velik. Maksimalna veličina je 10MB."),
+    uploadErrorFileTooLarge: createTranslation(`File too large. Maximum size is ${MAX_UPLOAD_MB}MB.`, `Fajl je preveć velik. Maksimalna veličina je ${MAX_UPLOAD_MB}MB.`),
     deleteSuccess:          createTranslation("Photo deleted successfully.", "Fotografija je uspješno obrisana."),
     deleteError:            createTranslation("Something went wrong. Please try again.", "Nešto je pošlo po krivu. Pokušajte ponovo."),
     empty:                  createTranslation("No photos yet.", "Još nema fotografija."),
