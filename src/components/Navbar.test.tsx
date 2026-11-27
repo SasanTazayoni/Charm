@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import Navbar from "./Navbar";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -39,10 +40,10 @@ describe("Navbar", () => {
 
   it("renders all nav links", () => {
     render(<LanguageProvider><Navbar /></LanguageProvider>);
-    expect(screen.getByText("About")).toBeTruthy();
-    expect(screen.getByText("Pricing")).toBeTruthy();
-    expect(screen.getByText("Gallery")).toBeTruthy();
-    expect(screen.getByText("Contact")).toBeTruthy();
+    expect(screen.getByText(tr.navbar.about.English)).toBeTruthy();
+    expect(screen.getByText(tr.navbar.pricing.English)).toBeTruthy();
+    expect(screen.getByText(tr.navbar.gallery.English)).toBeTruthy();
+    expect(screen.getByText(tr.navbar.contact.English)).toBeTruthy();
   });
 
   it("renders the hamburger menu button", () => {

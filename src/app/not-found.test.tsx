@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import NotFound from "./not-found";
 
 vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => cb(0));
@@ -50,22 +51,22 @@ describe("NotFound", () => {
 
     it("renders 404", async () => {
       render(await NotFound());
-      expect(screen.getByText("404")).toBeTruthy();
+      expect(screen.getByText(tr.notFound.code.English)).toBeTruthy();
     });
 
     it("renders English heading", async () => {
       render(await NotFound());
-      expect(screen.getByText("Page Not Found")).toBeTruthy();
+      expect(screen.getByText(tr.notFound.heading.English)).toBeTruthy();
     });
 
     it("renders English subtext", async () => {
       render(await NotFound());
-      expect(screen.getByText(/This page doesn't exist/)).toBeTruthy();
+      expect(screen.getByText(tr.notFound.text.English)).toBeTruthy();
     });
 
     it("renders English button", async () => {
       render(await NotFound());
-      expect(screen.getByText("Back to Home")).toBeTruthy();
+      expect(screen.getByText(tr.notFound.button.English)).toBeTruthy();
     });
   });
 
@@ -74,17 +75,17 @@ describe("NotFound", () => {
 
     it("renders Serbian heading", async () => {
       render(await NotFound());
-      expect(screen.getByText("Stranica nije pronađena")).toBeTruthy();
+      expect(screen.getByText(tr.notFound.heading.Serbian)).toBeTruthy();
     });
 
     it("renders Serbian subtext", async () => {
       render(await NotFound());
-      expect(screen.getByText(/Ova stranica ne postoji/)).toBeTruthy();
+      expect(screen.getByText(tr.notFound.text.Serbian)).toBeTruthy();
     });
 
     it("renders Serbian button", async () => {
       render(await NotFound());
-      expect(screen.getByText("Nazad na početnu")).toBeTruthy();
+      expect(screen.getByText(tr.notFound.button.Serbian)).toBeTruthy();
     });
   });
 });

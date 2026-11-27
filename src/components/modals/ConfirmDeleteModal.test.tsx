@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -57,7 +58,7 @@ describe("ConfirmDeleteModal", () => {
         <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={vi.fn()} />
       </LanguageProvider>
     );
-    expect(screen.getByText("Delete this photo?")).toBeTruthy();
+    expect(screen.getByText(tr.admin.confirmDelete.English)).toBeTruthy();
   });
 
   it("calls onConfirm when the delete button is clicked", () => {
@@ -67,7 +68,7 @@ describe("ConfirmDeleteModal", () => {
         <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={onConfirm} onCancel={vi.fn()} />
       </LanguageProvider>
     );
-    fireEvent.click(screen.getByText("Delete"));
+    fireEvent.click(screen.getByText(tr.admin.delete.English));
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
@@ -78,7 +79,7 @@ describe("ConfirmDeleteModal", () => {
         <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={onCancel} />
       </LanguageProvider>
     );
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByText(tr.admin.cancel.English));
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
@@ -121,8 +122,8 @@ describe("ConfirmDeleteModal", () => {
         <ConfirmDeleteModal isOpen={true} isVisible={true} onConfirm={vi.fn()} onCancel={vi.fn()} />
       </LanguageProvider>
     );
-    expect(screen.getByText("Obrisati ovu fotografiju?")).toBeTruthy();
-    expect(screen.getByText("Odustani")).toBeTruthy();
-    expect(screen.getByText("Obriši")).toBeTruthy();
+    expect(screen.getByText(tr.admin.confirmDelete.Serbian)).toBeTruthy();
+    expect(screen.getByText(tr.admin.cancel.Serbian)).toBeTruthy();
+    expect(screen.getByText(tr.admin.delete.Serbian)).toBeTruthy();
   });
 });

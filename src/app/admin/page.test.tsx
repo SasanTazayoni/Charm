@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import AdminPage from "./page";
 import { LanguageProvider } from "@/context/LanguageContext";
 import axios from "axios";
@@ -21,20 +22,19 @@ vi.mock("@/components/CascadeButton", () => ({
 vi.mock("@/components/modals/ConfirmDeleteModal", async () => {
   const { useLanguage } = await import("@/context/LanguageContext");
   const { translations: tr } = await import("@/constants/translations");
-  return {
-    default: ({ isOpen, onConfirm, onCancel }: { isOpen: boolean; isVisible: boolean; onConfirm: () => void; onCancel: () => void }) => {
-      const { language } = useLanguage();
-      if (!isOpen) return null;
-      return (
-        <div className="admin-confirm-backdrop" onClick={onCancel}>
-          <div className="admin-confirm-modal">
-            <button onClick={onCancel}>{tr.admin.cancel[language]}</button>
-            <button onClick={onConfirm}>{tr.admin.delete[language]}</button>
-          </div>
+  function MockConfirmDeleteModal({ isOpen, onConfirm, onCancel }: { isOpen: boolean; isVisible: boolean; onConfirm: () => void; onCancel: () => void }) {
+    const { language } = useLanguage();
+    if (!isOpen) return null;
+    return (
+      <div className="admin-confirm-backdrop" onClick={onCancel}>
+        <div className="admin-confirm-modal">
+          <button onClick={onCancel}>{tr.admin.cancel[language]}</button>
+          <button onClick={onConfirm}>{tr.admin.delete[language]}</button>
         </div>
-      );
-    },
-  };
+      </div>
+    );
+  }
+  return { default: MockConfirmDeleteModal };
 });
 vi.mock("@/lib/fetchWithRetry", () => ({
   fetchWithRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
@@ -68,7 +68,7 @@ describe("AdminPage", () => {
     vi.mocked(axios.get).mockRejectedValue(new Error("Network error"));
     render(<LanguageProvider><AdminPage /></LanguageProvider>);
     await waitFor(() => {
-      expect(screen.getByText(/failed to load photos/i)).toBeTruthy();
+      expect(screen.getByText(tr.admin.loadError.English)).toBeTruthy();
     });
   });
 
@@ -76,7 +76,7 @@ describe("AdminPage", () => {
     vi.mocked(axios.get).mockResolvedValue({ data: [] });
     render(<LanguageProvider><AdminPage /></LanguageProvider>);
     await waitFor(() => {
-      expect(screen.getByText("No photos yet.")).toBeTruthy();
+      expect(screen.getByText(tr.admin.empty.English)).toBeTruthy();
     });
   });
 
@@ -92,7 +92,7 @@ describe("AdminPage", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(screen.getByText("Photo uploaded successfully.")).toBeTruthy();
+      expect(screen.getByText(tr.admin.uploadSuccess.English)).toBeTruthy();
     });
   });
 
@@ -103,7 +103,7 @@ describe("AdminPage", () => {
 
     const input = screen.getByTestId("upload-input");
     fireEvent.change(input, { target: { files: [] } });
-    expect(screen.queryByText(/uploaded/i)).toBeNull();
+    expect(screen.queryByText(tr.admin.uploadSuccess.English)).toBeNull();
   });
 
   it("shows no error message when upload throws non-axios error", async () => {
@@ -138,7 +138,7 @@ describe("AdminPage", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(screen.getByText("Invalid file type. Only JPEG, PNG and WebP are allowed.")).toBeTruthy();
+      expect(screen.getByText(tr.admin.uploadErrorInvalidFile.English)).toBeTruthy();
     });
   });
 
@@ -153,7 +153,7 @@ describe("AdminPage", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(screen.getByText("A photo with that name already exists. Rename the file and try again.")).toBeTruthy();
+      expect(screen.getByText(tr.admin.uploadErrorDuplicate.English)).toBeTruthy();
     });
     expect(vi.mocked(axios.post)).not.toHaveBeenCalled();
   });
@@ -174,7 +174,7 @@ describe("AdminPage", () => {
     fireEvent.change(input, { target: { files: [file] } });
 
     await waitFor(() => {
-      expect(screen.getByText("Upload failed. Please try again.")).toBeTruthy();
+      expect(screen.getByText(tr.admin.uploadError.English)).toBeTruthy();
     });
   });
 
@@ -192,7 +192,7 @@ describe("AdminPage", () => {
     const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
     await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
 
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByText(tr.admin.cancel.English));
     await waitFor(() => {
       expect(container.querySelector(".admin-confirm-modal")).toBeNull();
     });
@@ -204,10 +204,10 @@ describe("AdminPage", () => {
 
     const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
     await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
-    fireEvent.click(screen.getByText("Delete"));
+    fireEvent.click(screen.getByText(tr.admin.delete.English));
 
     await waitFor(() => {
-      expect(screen.getByText("Photo deleted successfully.")).toBeTruthy();
+      expect(screen.getByText(tr.admin.deleteSuccess.English)).toBeTruthy();
     });
   });
 
@@ -217,21 +217,21 @@ describe("AdminPage", () => {
 
     const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
     await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
-    fireEvent.click(screen.getByText("Delete"));
+    fireEvent.click(screen.getByText(tr.admin.delete.English));
 
     await waitFor(() => {
-      expect(screen.getByText(/something went wrong/i)).toBeTruthy();
+      expect(screen.getByText(tr.admin.deleteError.English)).toBeTruthy();
     });
   });
 
   it("clicking the upload button triggers the file input", async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: [] });
     const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
-    await waitFor(() => expect(screen.getByText("No photos yet.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
 
     const fileInput = container.querySelector("input[type='file']") as HTMLInputElement;
     const clickSpy = vi.spyOn(fileInput, "click");
-    fireEvent.click(screen.getByText("Upload"));
+    fireEvent.click(screen.getByText(tr.admin.upload.English));
     expect(clickSpy).toHaveBeenCalled();
   });
 
@@ -310,7 +310,7 @@ describe("AdminPage", () => {
       fireEvent.change(replaceInput, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Photo replaced successfully.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.replaceSuccess.English)).toBeTruthy();
       });
     });
 
@@ -326,7 +326,7 @@ describe("AdminPage", () => {
       fireEvent.change(replaceInput, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("A photo with that name already exists. Rename the file and try again.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadErrorDuplicate.English)).toBeTruthy();
       });
       expect(vi.mocked(axios.put)).not.toHaveBeenCalled();
     });
@@ -345,7 +345,7 @@ describe("AdminPage", () => {
       fireEvent.change(replaceInput, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Invalid file type. Only JPEG, PNG and WebP are allowed.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadErrorInvalidFile.English)).toBeTruthy();
       });
     });
 
@@ -363,7 +363,7 @@ describe("AdminPage", () => {
       fireEvent.change(replaceInput, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("File too large. Maximum size is 10MB.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadErrorFileTooLarge.English)).toBeTruthy();
       });
     });
 
@@ -381,7 +381,7 @@ describe("AdminPage", () => {
       fireEvent.change(replaceInput, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Replace failed. Please try again.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.replaceError.English)).toBeTruthy();
       });
     });
   });
@@ -389,7 +389,7 @@ describe("AdminPage", () => {
   it("redirects to login when page is restored from bfcache", async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: [] });
     render(<LanguageProvider><AdminPage /></LanguageProvider>);
-    await waitFor(() => expect(screen.getByText("No photos yet.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
 
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
 
@@ -399,7 +399,7 @@ describe("AdminPage", () => {
   it("does not redirect when pageshow fires without bfcache restore", async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: [] });
     render(<LanguageProvider><AdminPage /></LanguageProvider>);
-    await waitFor(() => expect(screen.getByText("No photos yet.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
 
     fireEvent(window, new PageTransitionEvent("pageshow", { persisted: false }));
 
@@ -411,9 +411,9 @@ describe("AdminPage", () => {
     vi.mocked(axios.post).mockResolvedValue({});
 
     render(<LanguageProvider><AdminPage /></LanguageProvider>);
-    await waitFor(() => expect(screen.getByText("No photos yet.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
 
-    fireEvent.click(screen.getByText("Log out"));
+    fireEvent.click(screen.getByText(tr.admin.logout.English));
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith("/admin/login");
@@ -425,7 +425,7 @@ describe("AdminPage", () => {
       vi.mocked(axios.get).mockRejectedValue(new Error("Network error"));
       render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => {
-        expect(screen.getByText("Greška pri učitavanju fotografija. Osvježite stranicu.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.loadError.Serbian)).toBeTruthy();
       });
     });
 
@@ -433,7 +433,7 @@ describe("AdminPage", () => {
       vi.mocked(axios.get).mockResolvedValue({ data: [] });
       render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => {
-        expect(screen.getByText("Još nema fotografija.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.empty.Serbian)).toBeTruthy();
       });
     });
 
@@ -448,7 +448,7 @@ describe("AdminPage", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Fotografija s tim imenom već postoji. Preimenujte fajl i pokušajte ponovo.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadErrorDuplicate.Serbian)).toBeTruthy();
       });
       expect(vi.mocked(axios.post)).not.toHaveBeenCalled();
     });
@@ -465,7 +465,7 @@ describe("AdminPage", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Fotografija je uspješno dodana.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadSuccess.Serbian)).toBeTruthy();
       });
     });
 
@@ -485,7 +485,7 @@ describe("AdminPage", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Nevažeći tip fajla. Dozvoljeni su samo JPEG, PNG i WebP.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadErrorInvalidFile.Serbian)).toBeTruthy();
       });
     });
 
@@ -505,7 +505,7 @@ describe("AdminPage", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Došlo je do greške. Pokušajte ponovo.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadError.Serbian)).toBeTruthy();
       });
     });
 
@@ -525,7 +525,7 @@ describe("AdminPage", () => {
       fireEvent.change(input, { target: { files: [file] } });
 
       await waitFor(() => {
-        expect(screen.getByText("Fajl je preveć velik. Maksimalna veličina je 10MB.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.uploadErrorFileTooLarge.Serbian)).toBeTruthy();
       });
     });
 
@@ -535,10 +535,10 @@ describe("AdminPage", () => {
 
       const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
-      fireEvent.click(screen.getByText("Obriši"));
+      fireEvent.click(screen.getByText(tr.admin.delete.Serbian));
 
       await waitFor(() => {
-        expect(screen.getByText("Fotografija je uspješno obrisana.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.deleteSuccess.Serbian)).toBeTruthy();
       });
     });
 
@@ -548,10 +548,10 @@ describe("AdminPage", () => {
 
       const { container } = render(<LanguageProvider initialLanguage="Serbian"><AdminPage /></LanguageProvider>);
       await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
-      fireEvent.click(screen.getByText("Obriši"));
+      fireEvent.click(screen.getByText(tr.admin.delete.Serbian));
 
       await waitFor(() => {
-        expect(screen.getByText("Nešto je pošlo po krivu. Pokušajte ponovo.")).toBeTruthy();
+        expect(screen.getByText(tr.admin.deleteError.Serbian)).toBeTruthy();
       });
     });
   });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import About from "./About";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -29,7 +30,7 @@ describe("About", () => {
 
   it("opens the certificate modal when the certificate link is clicked", () => {
     const { container } = render(<LanguageProvider><About /></LanguageProvider>);
-    fireEvent.click(screen.getByText("my certificate"));
+    fireEvent.click(screen.getByText(tr.about.para1LinkText.English));
     expect(container.querySelector(".certificate-modal-backdrop")).toBeTruthy();
   });
 });

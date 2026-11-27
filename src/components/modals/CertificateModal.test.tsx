@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import CertificateModal from "./CertificateModal";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -61,7 +62,7 @@ describe("CertificateModal", () => {
         <CertificateModal isOpen={true} isVisible={true} onClose={onClose} />
       </LanguageProvider>
     );
-    fireEvent.click(screen.getByLabelText("Close"));
+    fireEvent.click(screen.getByLabelText(tr.about.closeLabel.English));
     expect(onClose).toHaveBeenCalledOnce();
   });
 

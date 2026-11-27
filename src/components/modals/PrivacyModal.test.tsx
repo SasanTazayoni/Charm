@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import PrivacyModal from "./PrivacyModal";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -34,7 +35,7 @@ describe("PrivacyModal", () => {
         <PrivacyModal isOpen={true} isVisible={true} onClose={vi.fn()} />
       </LanguageProvider>
     );
-    expect(screen.getByText("Privacy & Cookie Notice")).toBeTruthy();
+    expect(screen.getByText(tr.footer.privacyHeading.English)).toBeTruthy();
   });
 
   it("renders the body paragraphs when open", () => {
@@ -71,7 +72,7 @@ describe("PrivacyModal", () => {
         <PrivacyModal isOpen={true} isVisible={true} onClose={onClose} />
       </LanguageProvider>
     );
-    fireEvent.click(screen.getByText("Close"));
+    fireEvent.click(screen.getByText(tr.footer.privacyClose.English));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -125,6 +126,6 @@ describe("PrivacyModal", () => {
         <PrivacyModal isOpen={true} isVisible={true} onClose={vi.fn()} />
       </LanguageProvider>
     );
-    expect(screen.getByText("Obavještenje o privatnosti i kolačićima")).toBeTruthy();
+    expect(screen.getByText(tr.footer.privacyHeading.Serbian)).toBeTruthy();
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import Footer from "./Footer";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -24,6 +25,6 @@ describe("Footer", () => {
         <Footer />
       </LanguageProvider>,
     );
-    expect(screen.getByText("Privacy & Cookie Notice")).toBeTruthy();
+    expect(screen.getByText(tr.footer.privacyLink.English)).toBeTruthy();
   });
 });

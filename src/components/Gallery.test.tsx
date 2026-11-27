@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { translations as tr } from "@/constants/translations";
 import Gallery from "./Gallery";
 import { LanguageProvider } from "@/context/LanguageContext";
 import axios from "axios";
@@ -45,7 +46,7 @@ describe("Gallery", () => {
     vi.mocked(axios.get).mockRejectedValue(new Error("Network error"));
     render(<LanguageProvider><Gallery /></LanguageProvider>);
     await waitFor(() => {
-      expect(screen.getByText(/failed to load/i)).toBeTruthy();
+      expect(screen.getByText(tr.gallery.loadError.English)).toBeTruthy();
     });
   });
 
@@ -53,7 +54,7 @@ describe("Gallery", () => {
     vi.mocked(axios.get).mockResolvedValue({ data: [] });
     render(<LanguageProvider><Gallery /></LanguageProvider>);
     await waitFor(() => {
-      expect(screen.getByText(/no photos/i)).toBeTruthy();
+      expect(screen.getByText(tr.gallery.empty.English)).toBeTruthy();
     });
   });
 
