@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { DELETE } from "./route";
 import { NextRequest } from "next/server";
+import { ADMIN_COOKIE } from "@/lib/auth";
+import { TEST_ADMIN_SECRET, adminToken } from "@/test/auth";
 import * as blob from "@vercel/blob";
 import * as cache from "next/cache";
 
@@ -19,12 +21,12 @@ describe("DELETE /api/delete", () => {
       body: JSON.stringify(body),
       headers: { "Content-Type": "application/json" },
     });
-    if (token) req.cookies.set("admin_auth", token);
+    if (token) req.cookies.set(ADMIN_COOKIE, token);
     return req;
   };
 
   beforeEach(() => {
-    process.env.ADMIN_SECRET = "correct-secret";
+    process.env.ADMIN_SECRET = TEST_ADMIN_SECRET;
   });
 
   describe("when the request is unauthorized", () => {
@@ -46,7 +48,7 @@ describe("DELETE /api/delete", () => {
         body: "not-json",
         headers: { "Content-Type": "application/json" },
       });
-      req.cookies.set("admin_auth", "correct-secret");
+      req.cookies.set(ADMIN_COOKIE, adminToken());
       const response = await DELETE(req);
       expect(response.status).toBe(400);
     });
@@ -54,14 +56,14 @@ describe("DELETE /api/delete", () => {
 
   describe("when no URL is provided", () => {
     it("returns 400", async () => {
-      const response = await DELETE(makeRequest({}, "correct-secret"));
+      const response = await DELETE(makeRequest({}, adminToken()));
       expect(response.status).toBe(400);
     });
   });
 
   describe("when the request is valid", () => {
     it("returns 200 and busts the photo cache", async () => {
-      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }, "correct-secret"));
+      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }, adminToken()));
       expect(response.status).toBe(200);
       expect(cache.revalidateTag).toHaveBeenCalledWith("photos", {});
     });
@@ -70,7 +72,7 @@ describe("DELETE /api/delete", () => {
   describe("when the blob operation fails", () => {
     it("returns 500 if del throws", async () => {
       vi.spyOn(blob, "del").mockRejectedValueOnce(new Error("Blob error"));
-      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }, "correct-secret"));
+      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }, adminToken()));
       expect(response.status).toBe(500);
     });
   });

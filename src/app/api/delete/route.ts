@@ -1,10 +1,10 @@
 import { del } from "@vercel/blob";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminRequest } from "@/lib/auth";
 
 export async function DELETE(request: NextRequest) {
-  const token = request.cookies.get("admin_auth")?.value;
-  if (token !== process.env.ADMIN_SECRET) {
+  if (!isAdminRequest(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

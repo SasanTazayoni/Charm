@@ -1,51 +1,71 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { proxy } from "./proxy";
 import { NextRequest } from "next/server";
+import { ADMIN_COOKIE } from "@/lib/auth";
+import { TEST_ADMIN_SECRET, adminToken } from "@/test/auth";
 
 describe("proxy", () => {
+  const original = process.env.ADMIN_SECRET;
+
   beforeEach(() => {
-    process.env.ADMIN_SECRET = "correct-secret";
+    process.env.ADMIN_SECRET = TEST_ADMIN_SECRET;
+  });
+
+  afterEach(() => {
+    process.env.ADMIN_SECRET = original;
   });
 
   const makeRequest = (pathname: string, token?: string) => {
-    const url = `http://localhost${pathname}`;
-    const req = new NextRequest(url);
-    if (token) req.cookies.set("admin_auth", token);
+    const req = new NextRequest(`http://localhost${pathname}`);
+    if (token) req.cookies.set(ADMIN_COOKIE, token);
     return req;
+  };
+
+  const expectRedirectToLogin = (response: Response) => {
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/admin/login");
   };
 
   describe("when accessing a protected admin route", () => {
     it("redirects to /admin/login if no token is present", () => {
-      const response = proxy(makeRequest("/admin"));
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe("http://localhost/admin/login");
+      expectRedirectToLogin(proxy(makeRequest("/admin")));
     });
 
-    it("redirects to /admin/login if token is incorrect", () => {
-      const response = proxy(makeRequest("/admin", "wrong-token"));
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe("http://localhost/admin/login");
+    it("redirects to /admin/login if token is invalid", () => {
+      expectRedirectToLogin(proxy(makeRequest("/admin", "wrong-token")));
     });
 
-    it("allows access if token matches ADMIN_SECRET", () => {
-      process.env.ADMIN_SECRET = "correct-secret";
-      const response = proxy(makeRequest("/admin", "correct-secret"));
-      expect(response.status).toBe(200);
+    it("redirects when the raw secret is sent as the cookie (old format)", () => {
+      expectRedirectToLogin(proxy(makeRequest("/admin", TEST_ADMIN_SECRET)));
+    });
+
+    it("allows access with a valid session token", () => {
+      expect(proxy(makeRequest("/admin", adminToken())).status).toBe(200);
+    });
+  });
+
+  describe("when ADMIN_SECRET is not configured", () => {
+    it("redirects a request with no cookie instead of letting it through", () => {
+      delete process.env.ADMIN_SECRET;
+      expectRedirectToLogin(proxy(makeRequest("/admin")));
+    });
+
+    it("redirects even a token that was valid under the old secret", () => {
+      const token = adminToken();
+      delete process.env.ADMIN_SECRET;
+      expectRedirectToLogin(proxy(makeRequest("/admin", token)));
     });
   });
 
   describe("when accessing /admin/login", () => {
     it("always allows access regardless of token", () => {
-      const response = proxy(makeRequest("/admin/login"));
-      expect(response.status).toBe(200);
+      expect(proxy(makeRequest("/admin/login")).status).toBe(200);
     });
   });
 
   describe("when accessing a nested admin route", () => {
     it("redirects if accessing /admin/dashboard without a token", () => {
-      const response = proxy(makeRequest("/admin/dashboard"));
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe("http://localhost/admin/login");
+      expectRedirectToLogin(proxy(makeRequest("/admin/dashboard")));
     });
   });
 });

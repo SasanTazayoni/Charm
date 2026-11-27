@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminRequest } from "@/lib/auth";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const token = request.cookies.get("admin_auth")?.value;
-
-    if (token !== process.env.ADMIN_SECRET) {
+    if (!isAdminRequest(request)) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
   }

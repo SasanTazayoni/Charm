@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { POST } from "./route";
 import { NextRequest } from "next/server";
+import { ADMIN_COOKIE, SESSION_MAX_AGE_SECONDS, verifySessionToken } from "@/lib/auth";
+import { TEST_ADMIN_SECRET } from "@/test/auth";
 
 describe("POST /api/admin/login", () => {
   const makeRequest = (body: Record<string, unknown>) =>
@@ -12,7 +14,7 @@ describe("POST /api/admin/login", () => {
 
   beforeEach(() => {
     process.env.ADMIN_PASSWORD = "correct-password";
-    process.env.ADMIN_SECRET = "correct-secret";
+    process.env.ADMIN_SECRET = TEST_ADMIN_SECRET;
   });
 
   describe("when the request body is malformed", () => {
@@ -64,14 +66,20 @@ describe("POST /api/admin/login", () => {
       expect(response.status).toBe(200);
     });
 
-    it("sets the admin_auth cookie with correct flags", async () => {
+    it("sets a signed session cookie with correct flags", async () => {
       const response = await POST(makeRequest({ password: "correct-password" }));
-      const cookie = response.cookies.get("admin_auth");
+      const cookie = response.cookies.get(ADMIN_COOKIE);
 
-      expect(cookie?.value).toBe("correct-secret");
+      expect(verifySessionToken(cookie?.value, TEST_ADMIN_SECRET)).toBe(true);
       expect(cookie?.httpOnly).toBe(true);
       expect(cookie?.sameSite).toBe("strict");
-      expect(cookie?.maxAge).toBe(60 * 60 * 24 * 7);
+      expect(cookie?.path).toBe("/");
+      expect(cookie?.maxAge).toBe(SESSION_MAX_AGE_SECONDS);
+    });
+
+    it("never sends the secret itself to the browser", async () => {
+      const response = await POST(makeRequest({ password: "correct-password" }));
+      expect(response.cookies.get(ADMIN_COOKIE)?.value).not.toContain(TEST_ADMIN_SECRET);
     });
   });
 });
