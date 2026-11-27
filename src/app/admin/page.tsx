@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useModalState } from "@/hooks/useModalState";
 import Image from "next/image";
 import axios from "axios";
@@ -38,22 +38,12 @@ export default function AdminPage() {
     languageRef.current = language;
   }, [language]);
 
-  const fetchPhotos = useCallback(async () => {
-    try {
-      const photosResponse = await fetchWithRetry(() =>
-        axios.get<Photo[]>("/api/photos", { timeout: 8000 }),
-      );
-      setPhotos(photosResponse.data);
-    } catch {
-      setStatus({ text: tr.admin.loadError[languageRef.current], type: "error" });
-    } finally {
-      setLoadingPhotos(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchPhotos();
-  }, [fetchPhotos]);
+    fetchWithRetry(() => axios.get<Photo[]>("/api/photos", { timeout: 8000 }))
+      .then((photosResponse) => setPhotos(photosResponse.data))
+      .catch(() => setStatus({ text: tr.admin.loadError[languageRef.current], type: "error" }))
+      .finally(() => setLoadingPhotos(false));
+  }, []);
 
   useEffect(() => {
     const handlePageShow = (e: PageTransitionEvent) => {

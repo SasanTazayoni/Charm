@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 import { WHATSAPP_URL, INSTAGRAM_URL } from "@/constants/contact";
@@ -23,43 +23,44 @@ export default function Hero() {
   const [opacities, setOpacities] = useState<number[]>(
     VIDEOS.map((_, i) => (i === 0 ? 1 : 0)),
   );
-  const displayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const startDisplayTimer = useCallback((index: number) => {
-    if (displayTimerRef.current) clearTimeout(displayTimerRef.current);
-
-    displayTimerRef.current = setTimeout(() => {
-      const nextIndex = (index + 1) % VIDEOS.length;
-
-      const nextVideo = videoRefs.current[nextIndex]!;
-      nextVideo.currentTime = 0;
-      nextVideo.play().catch(() => {});
-
-      setOpacities((prev) => {
-        const updated = [...prev];
-        updated[index] = 0;
-        updated[nextIndex] = 1;
-        return updated;
-      });
-
-      fadeTimerRef.current = setTimeout(() => {
-        videoRefs.current[index]?.pause();
-        startDisplayTimer(nextIndex);
-      }, FADE_DURATION);
-    }, DISPLAY_DURATION - FADE_DURATION);
-  }, []);
-
   useEffect(() => {
-    videoRefs.current[0]?.play().catch(() => {});
-    startDisplayTimer(0);
+    const videos = videoRefs.current;
+    let displayTimer: ReturnType<typeof setTimeout> | undefined;
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function scheduleNext(index: number) {
+      displayTimer = setTimeout(() => {
+        const nextIndex = (index + 1) % VIDEOS.length;
+
+        const nextVideo = videos[nextIndex];
+        if (nextVideo) {
+          nextVideo.currentTime = 0;
+          nextVideo.play().catch(() => {});
+        }
+
+        setOpacities((prev) => {
+          const updated = [...prev];
+          updated[index] = 0;
+          updated[nextIndex] = 1;
+          return updated;
+        });
+
+        fadeTimer = setTimeout(() => {
+          videos[index]?.pause();
+          scheduleNext(nextIndex);
+        }, FADE_DURATION);
+      }, DISPLAY_DURATION - FADE_DURATION);
+    }
+
+    videos[0]?.play().catch(() => {});
+    scheduleNext(0);
 
     return () => {
-      clearTimeout(displayTimerRef.current!);
-      if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
-      videoRefs.current.forEach((v) => v?.pause());
+      clearTimeout(displayTimer);
+      clearTimeout(fadeTimer);
+      videos.forEach((video) => video?.pause());
     };
-  }, [startDisplayTimer]);
+  }, []);
 
   return (
     <div className="relative h-screen w-full overflow-hidden">

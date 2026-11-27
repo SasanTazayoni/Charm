@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -19,13 +19,11 @@ const NAV_LABELS = {
   Contact: tr.navbar.contact,
 };
 
+const subscribeToNothing = () => () => {};
+
 export default function Navbar() {
   const [activeSection, setActiveSection] = useState<string>("");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   const {
     isOpen: isMenuOpen,
     isVisible: isMenuVisible,

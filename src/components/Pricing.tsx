@@ -1,23 +1,24 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 
 const SMALL_BREAKPOINT = "(max-width: 428px)";
 
+function subscribeToBreakpoint(onChange: () => void) {
+  const mediaQuery = window.matchMedia(SMALL_BREAKPOINT);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
+const isSmallScreen = () => window.matchMedia(SMALL_BREAKPOINT).matches;
+const isSmallScreenOnServer = () => false;
+
 export default function Pricing() {
   const { language } = useLanguage();
-  const [isSmall, setIsSmall] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia(SMALL_BREAKPOINT);
-    setIsSmall(mq.matches);
-    const handler = () => setIsSmall(window.matchMedia(SMALL_BREAKPOINT).matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
+  const isSmall = useSyncExternalStore(subscribeToBreakpoint, isSmallScreen, isSmallScreenOnServer);
 
   const pricingImageSrc = isSmall
     ? tr.pricing.imageSrcSmall[language]
