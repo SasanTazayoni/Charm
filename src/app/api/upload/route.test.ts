@@ -85,7 +85,7 @@ describe("POST /api/upload", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(UPLOADED);
       expect(put).toHaveBeenCalledWith("gallery/My-Photo.jpg", file, { access: "public" });
-      expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, "max");
+      expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, { expire: 0 });
     });
   });
 

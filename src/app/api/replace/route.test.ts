@@ -105,7 +105,7 @@ describe("PUT /api/replace", () => {
       expect(await response.json()).toEqual(NEW_BLOB);
       expect(put).toHaveBeenCalledWith("gallery/new.jpg", file, { access: "public", addRandomSuffix: false });
       expect(del).toHaveBeenCalledExactlyOnceWith(OLD_URL);
-      expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, "max");
+      expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, { expire: 0 });
     });
 
     it("gives a same-named replacement a fresh URL instead of failing", async () => {
@@ -152,7 +152,7 @@ describe("PUT /api/replace", () => {
       vi.mocked(del).mockRejectedValueOnce(new Error("Still unavailable"));
       const response = await PUT(makeRequest({ file: jpeg(), url: OLD_URL }));
       expect(response.status).toBe(500);
-      expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, "max");
+      expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, { expire: 0 });
     });
   });
 });

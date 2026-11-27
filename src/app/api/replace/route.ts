@@ -1,8 +1,7 @@
 import { put, del, type PutBlobResult } from "@vercel/blob";
-import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { PHOTOS_CACHE_TAG } from "@/constants/blob";
 import { isAdminRequest } from "@/lib/auth";
+import { expirePhotosCache } from "@/lib/photosCache";
 import { isBlobAlreadyExistsError } from "@/lib/blobErrors";
 import { galleryPathnameFromUrl, toGalleryPathname } from "@/lib/galleryPath";
 import { readFormData } from "@/lib/readFormData";
@@ -61,10 +60,10 @@ export async function PUT(request: NextRequest) {
         return false;
       },
     );
-    if (!rolledBack) revalidateTag(PHOTOS_CACHE_TAG, "max");
+    if (!rolledBack) expirePhotosCache();
     return replaceFailed();
   }
 
-  revalidateTag(PHOTOS_CACHE_TAG, "max");
+  expirePhotosCache();
   return NextResponse.json(blob);
 }

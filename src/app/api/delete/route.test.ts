@@ -63,7 +63,7 @@ describe("DELETE /api/delete", () => {
     const response = await DELETE(deleteUrl(PHOTO_URL));
     expect(response.status).toBe(200);
     expect(del).toHaveBeenCalledExactlyOnceWith(PHOTO_URL);
-    expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, "max");
+    expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, { expire: 0 });
   });
 
   it("returns 500 if the blob delete fails", async () => {

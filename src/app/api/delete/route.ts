@@ -1,8 +1,7 @@
 import { del } from "@vercel/blob";
-import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { PHOTOS_CACHE_TAG } from "@/constants/blob";
 import { isAdminRequest } from "@/lib/auth";
+import { expirePhotosCache } from "@/lib/photosCache";
 import { galleryPathnameFromUrl } from "@/lib/galleryPath";
 
 export async function DELETE(request: NextRequest) {
@@ -28,7 +27,7 @@ export async function DELETE(request: NextRequest) {
 
   try {
     await del(url);
-    revalidateTag(PHOTOS_CACHE_TAG, "max");
+    expirePhotosCache();
   } catch (error) {
     console.error("Blob delete failed:", error);
     return NextResponse.json({ error: "Failed to delete photo" }, { status: 500 });

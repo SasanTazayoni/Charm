@@ -1,8 +1,7 @@
 import { put } from "@vercel/blob";
-import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { PHOTOS_CACHE_TAG } from "@/constants/blob";
 import { isAdminRequest } from "@/lib/auth";
+import { expirePhotosCache } from "@/lib/photosCache";
 import { isBlobAlreadyExistsError } from "@/lib/blobErrors";
 import { toGalleryPathname } from "@/lib/galleryPath";
 import { readFormData } from "@/lib/readFormData";
@@ -28,7 +27,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const blob = await put(toGalleryPathname(file.name), file, { access: "public" });
-    revalidateTag(PHOTOS_CACHE_TAG, "max");
+    expirePhotosCache();
     return NextResponse.json(blob);
   } catch (error) {
     if (isBlobAlreadyExistsError(error)) {
