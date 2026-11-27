@@ -14,7 +14,6 @@ export const ADMIN_COOKIE_OPTIONS = {
   path: "/",
 } as const;
 
-/** The signing secret, or null when it is missing so callers fail closed. */
 export function getAdminSecret(): string | null {
   const secret = process.env.ADMIN_SECRET;
   return secret ? secret : null;
@@ -24,10 +23,6 @@ function sign(payload: string, secret: string): Buffer {
   return createHmac("sha256", secret).update(payload).digest();
 }
 
-/**
- * Creates a session token of the form `v1.<expiry>.<signature>`.
- * The secret itself never leaves the server, and the expiry is enforced on verify.
- */
 export function createSessionToken(secret: string, now = Date.now()): string {
   const expiresAt = Math.floor(now / 1000) + SESSION_MAX_AGE_SECONDS;
   const payload = `${TOKEN_VERSION}.${expiresAt}`;

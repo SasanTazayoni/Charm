@@ -6,7 +6,6 @@ export const REQUIRED_ENV_VARS = [
 
 export const MIN_ADMIN_SECRET_LENGTH = 32;
 
-/** Returns human-readable problems with the environment; empty when everything is set. */
 export function findEnvProblems(
   env: Record<string, string | undefined> = process.env,
 ): string[] {
