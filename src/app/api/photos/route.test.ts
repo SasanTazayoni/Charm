@@ -1,50 +1,64 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { GET } from "./route";
-
-vi.mock("@vercel/blob", () => ({
-  list: vi.fn(),
-}));
-
-vi.mock("next/cache", () => ({
-  cacheTag: vi.fn(),
-}));
-
 import { list } from "@vercel/blob";
+import { cacheTag } from "next/cache";
+import { PHOTOS_CACHE_TAG } from "@/constants/blob";
+
+vi.mock("@vercel/blob", () => ({ list: vi.fn() }));
+vi.mock("next/cache", () => ({ cacheTag: vi.fn() }));
+
+const blob = (pathname: string) => ({
+  pathname,
+  url: `https://store.public.blob.vercel-storage.com/${pathname}`,
+  downloadUrl: `https://store.public.blob.vercel-storage.com/${pathname}?download=1`,
+  size: 100,
+  uploadedAt: new Date(0),
+});
+
+const page = (pathnames: string[], cursor?: string) =>
+  ({ blobs: pathnames.map(blob), cursor, hasMore: Boolean(cursor) }) as never;
 
 describe("GET /api/photos", () => {
-  describe("when gallery has photos and directories", () => {
-    it("filters out directory entries and returns only photos", async () => {
-      vi.mocked(list).mockResolvedValue({
-        blobs: [
-          { pathname: "gallery/photo1.jpg", url: "https://blob.vercel.com/gallery/photo1.jpg" },
-          { pathname: "gallery/", url: "https://blob.vercel.com/gallery/" },
-          { pathname: "gallery/photo2.png", url: "https://blob.vercel.com/gallery/photo2.png" },
-        ],
-        cursor: undefined,
-        hasMore: false,
-      } as never);
-
-      const response = await GET();
-      const data = await response.json();
-
-      expect(data).toHaveLength(2);
-      expect(data[0].pathname).toBe("gallery/photo1.jpg");
-      expect(data[1].pathname).toBe("gallery/photo2.png");
-    });
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  describe("when gallery is empty", () => {
-    it("returns an empty array", async () => {
-      vi.mocked(list).mockResolvedValue({
-        blobs: [],
-        cursor: undefined,
-        hasMore: false,
-      } as never);
+  it("returns only the url and pathname of each photo, skipping folder entries", async () => {
+    vi.mocked(list).mockResolvedValueOnce(page(["gallery/photo1.jpg", "gallery/", "gallery/photo2.png"]));
 
-      const response = await GET();
-      const data = await response.json();
+    const response = await GET();
 
-      expect(data).toHaveLength(0);
-    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([
+      { pathname: "gallery/photo1.jpg", url: "https://store.public.blob.vercel-storage.com/gallery/photo1.jpg" },
+      { pathname: "gallery/photo2.png", url: "https://store.public.blob.vercel-storage.com/gallery/photo2.png" },
+    ]);
+    expect(cacheTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG);
+  });
+
+  it("returns an empty array when the gallery is empty", async () => {
+    vi.mocked(list).mockResolvedValueOnce(page([]));
+    expect(await (await GET()).json()).toEqual([]);
+  });
+
+  it("follows the cursor until every page has been read", async () => {
+    vi.mocked(list)
+      .mockResolvedValueOnce(page(["gallery/a.jpg"], "cursor-2"))
+      .mockResolvedValueOnce(page(["gallery/b.jpg"], "cursor-3"))
+      .mockResolvedValueOnce(page(["gallery/c.jpg"]));
+
+    const data: { pathname: string }[] = await (await GET()).json();
+
+    expect(data.map((photo) => photo.pathname)).toEqual(["gallery/a.jpg", "gallery/b.jpg", "gallery/c.jpg"]);
+    expect(list).toHaveBeenNthCalledWith(1, { prefix: "gallery/", cursor: undefined });
+    expect(list).toHaveBeenNthCalledWith(2, { prefix: "gallery/", cursor: "cursor-2" });
+    expect(list).toHaveBeenNthCalledWith(3, { prefix: "gallery/", cursor: "cursor-3" });
+  });
+
+  it("returns 500 when listing fails", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(list).mockRejectedValueOnce(new Error("Blob service unavailable"));
+    const response = await GET();
+    expect(response.status).toBe(500);
   });
 });

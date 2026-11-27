@@ -1,79 +1,76 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { DELETE } from "./route";
 import { NextRequest } from "next/server";
+import { del } from "@vercel/blob";
+import { revalidateTag } from "next/cache";
 import { ADMIN_COOKIE } from "@/lib/auth";
+import { PHOTOS_CACHE_TAG } from "@/constants/blob";
 import { TEST_ADMIN_SECRET, adminToken } from "@/test/auth";
-import * as blob from "@vercel/blob";
-import * as cache from "next/cache";
 
-vi.mock("@vercel/blob", () => ({
-  del: vi.fn().mockResolvedValue(undefined),
-}));
+vi.mock("@vercel/blob", () => ({ del: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
-vi.mock("next/cache", () => ({
-  revalidateTag: vi.fn(),
-}));
+const PHOTO_URL = "https://store.public.blob.vercel-storage.com/gallery/test.jpg";
+
+const makeRequest = (body: string, token: string | null = adminToken()) => {
+  const req = new NextRequest("http://localhost/api/delete", {
+    method: "DELETE",
+    body,
+    headers: { "Content-Type": "application/json" },
+  });
+  if (token) req.cookies.set(ADMIN_COOKIE, token);
+  return req;
+};
+
+const deleteUrl = (url: unknown, token?: string | null) => makeRequest(JSON.stringify({ url }), token);
 
 describe("DELETE /api/delete", () => {
-  const makeRequest = (body: Record<string, unknown>, token?: string) => {
-    const req = new NextRequest("http://localhost/api/delete", {
-      method: "DELETE",
-      body: JSON.stringify(body),
-      headers: { "Content-Type": "application/json" },
-    });
-    if (token) req.cookies.set(ADMIN_COOKIE, token);
-    return req;
-  };
-
   beforeEach(() => {
+    vi.clearAllMocks();
     process.env.ADMIN_SECRET = TEST_ADMIN_SECRET;
+    vi.mocked(del).mockResolvedValue(undefined);
   });
 
   describe("when the request is unauthorized", () => {
     it("returns 401 if no token is present", async () => {
-      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }));
-      expect(response.status).toBe(401);
+      expect((await DELETE(deleteUrl(PHOTO_URL, null))).status).toBe(401);
     });
 
-    it("returns 401 if token is incorrect", async () => {
-      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }, "wrong-token"));
-      expect(response.status).toBe(401);
+    it("returns 401 if token is invalid", async () => {
+      expect((await DELETE(deleteUrl(PHOTO_URL, "wrong-token"))).status).toBe(401);
     });
   });
 
-  describe("when the request body is malformed", () => {
+  describe("when the request body is unusable", () => {
     it("returns 400 for invalid JSON", async () => {
-      const req = new NextRequest("http://localhost/api/delete", {
-        method: "DELETE",
-        body: "not-json",
-        headers: { "Content-Type": "application/json" },
-      });
-      req.cookies.set(ADMIN_COOKIE, adminToken());
-      const response = await DELETE(req);
-      expect(response.status).toBe(400);
+      expect((await DELETE(makeRequest("not-json"))).status).toBe(400);
+    });
+
+    it("returns 400 if no URL is provided", async () => {
+      expect((await DELETE(makeRequest("{}"))).status).toBe(400);
+    });
+
+    it.each([
+      ["outside the gallery folder", "https://store.public.blob.vercel-storage.com/private/x.jpg"],
+      ["on another host", "https://evil.example.com/gallery/test.jpg"],
+    ])("returns 400 for a url %s without deleting anything", async (_label, url) => {
+      expect((await DELETE(deleteUrl(url))).status).toBe(400);
+      expect(del).not.toHaveBeenCalled();
     });
   });
 
-  describe("when no URL is provided", () => {
-    it("returns 400", async () => {
-      const response = await DELETE(makeRequest({}, adminToken()));
-      expect(response.status).toBe(400);
-    });
+  it("deletes the photo and busts the photo cache", async () => {
+    const response = await DELETE(deleteUrl(PHOTO_URL));
+    expect(response.status).toBe(200);
+    expect(del).toHaveBeenCalledExactlyOnceWith(PHOTO_URL);
+    expect(revalidateTag).toHaveBeenCalledWith(PHOTOS_CACHE_TAG, "max");
   });
 
-  describe("when the request is valid", () => {
-    it("returns 200 and busts the photo cache", async () => {
-      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }, adminToken()));
-      expect(response.status).toBe(200);
-      expect(cache.revalidateTag).toHaveBeenCalledWith("photos", {});
-    });
-  });
-
-  describe("when the blob operation fails", () => {
-    it("returns 500 if del throws", async () => {
-      vi.spyOn(blob, "del").mockRejectedValueOnce(new Error("Blob error"));
-      const response = await DELETE(makeRequest({ url: "https://blob.vercel.com/gallery/test.jpg" }, adminToken()));
-      expect(response.status).toBe(500);
-    });
+  it("returns 500 if the blob delete fails", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(del).mockRejectedValueOnce(new Error("Blob error"));
+    const response = await DELETE(deleteUrl(PHOTO_URL));
+    expect(response.status).toBe(500);
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,9 @@
 import { del } from "@vercel/blob";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
+import { PHOTOS_CACHE_TAG } from "@/constants/blob";
 import { isAdminRequest } from "@/lib/auth";
+import { galleryPathnameFromUrl } from "@/lib/galleryPath";
 
 export async function DELETE(request: NextRequest) {
   if (!isAdminRequest(request)) {
@@ -20,9 +22,13 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "No URL provided" }, { status: 400 });
   }
 
+  if (!galleryPathnameFromUrl(url)) {
+    return NextResponse.json({ error: "Invalid photo URL" }, { status: 400 });
+  }
+
   try {
     await del(url);
-    revalidateTag("photos", {});
+    revalidateTag(PHOTOS_CACHE_TAG, "max");
   } catch (error) {
     console.error("Blob delete failed:", error);
     return NextResponse.json({ error: "Failed to delete photo" }, { status: 500 });
