@@ -48,16 +48,27 @@ describe("AdminLogin", () => {
     });
   });
 
-  it("disables the submit button while loading", async () => {
+  it("disables the submit button and says it is logging in while waiting", async () => {
     vi.mocked(axios.post).mockReturnValue(new Promise(() => {}));
 
     render(<LanguageProvider><AdminLogin /></LanguageProvider>);
     fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.English }));
 
+    const button = await screen.findByRole("button", { name: tr.adminLogin.submitting.English });
+    expect(button).toBeDisabled();
+  });
+
+  it("announces login errors to screen readers", async () => {
+    vi.mocked(axios.post).mockRejectedValue({ isAxiosError: true, response: { status: 401 } });
+    vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
+
+    render(<LanguageProvider><AdminLogin /></LanguageProvider>);
+    fireEvent.submit(screen.getByRole("button", { name: tr.adminLogin.submit.English }));
+
     await waitFor(() => {
-      const button = screen.getByRole("button", { name: tr.adminLogin.submit.English }) as HTMLButtonElement;
-      expect(button.disabled).toBe(true);
+      expect(screen.getByRole("alert")).toHaveTextContent(tr.adminLogin.errorWrongPassword.English);
     });
+    expect(screen.getByLabelText(tr.adminLogin.passwordPlaceholder.English)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("shows incorrect password error on 401", async () => {

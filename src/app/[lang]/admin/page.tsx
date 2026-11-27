@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import ConfirmDeleteModal from "@/components/modals/ConfirmDeleteModal";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
+import { ROUTES } from "@/constants/routes";
 import { IMAGE_INPUT_ACCEPT, MAX_UPLOAD_BYTES } from "@/constants/upload";
 import { fetchWithRetry } from "@/lib/fetchWithRetry";
 import { localizedPath } from "@/lib/i18n";
@@ -49,8 +50,13 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    const handlePageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) router.push(localizedPath(languageRef.current, "/admin/login"));
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      axios.get("/api/admin/session").catch((error) => {
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          router.push(localizedPath(languageRef.current, ROUTES.adminLogin));
+        }
+      });
     };
     window.addEventListener("pageshow", handlePageShow);
     return () => window.removeEventListener("pageshow", handlePageShow);
@@ -103,7 +109,8 @@ export default function AdminPage() {
   };
 
   const handleDelete = async () => {
-    const url = confirmUrlRef.current!;
+    const url = confirmUrlRef.current;
+    if (!url) return;
     setDeletingUrl(url);
     closeConfirm();
     confirmUrlRef.current = null;
@@ -152,8 +159,13 @@ export default function AdminPage() {
   };
 
   const handleLogout = async () => {
-    await axios.post("/api/admin/logout");
-    router.push(localizedPath(language, "/admin/login"));
+    setStatus(null);
+    try {
+      await axios.post("/api/admin/logout");
+      router.push(localizedPath(language, ROUTES.adminLogin));
+    } catch {
+      setStatus({ text: tr.admin.logoutError[language], type: "error" });
+    }
   };
 
   return (
@@ -163,17 +175,13 @@ export default function AdminPage() {
         <h1 className="section-heading admin-heading">
           {tr.admin.heading[language]}
         </h1>
-        {status && (
-          <p
-            className={
-              status.type === "success"
-                ? "admin-upload-success"
-                : "admin-upload-error"
-            }
-          >
-            {status.text}
-          </p>
-        )}
+        <div className="admin-status" role="status">
+          {status && (
+            <p className={status.type === "success" ? "admin-upload-success" : "admin-upload-error"}>
+              {status.text}
+            </p>
+          )}
+        </div>
         <div className="admin-actions">
           <CascadeButton
             variant="gold"
@@ -181,7 +189,7 @@ export default function AdminPage() {
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
           >
-            {tr.admin.upload[language]}
+            {uploading ? tr.admin.uploading[language] : tr.admin.upload[language]}
           </CascadeButton>
           <CascadeButton
             variant="pink-outline"
@@ -210,8 +218,9 @@ export default function AdminPage() {
       </div>
 
       {loadingPhotos ? (
-        <div className="gallery-loading">
-          <Loader2 size={60} className="gallery-spinner" />
+        <div className="gallery-loading" role="status">
+          <Loader2 size={60} className="gallery-spinner" aria-hidden="true" />
+          <span className="sr-only">{tr.admin.loadingPhotos[language]}</span>
         </div>
       ) : photos.length === 0 ? (
         <p className="admin-empty">

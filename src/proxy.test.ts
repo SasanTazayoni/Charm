@@ -90,9 +90,15 @@ describe("proxy", () => {
       expect(proxy(makeRequest("/sr/admin", cookies)).status).toBe(200);
     });
 
-    it("always lets the login page through", () => {
+    it("lets visitors without a session reach the login page", () => {
       expect(rewrittenTo(proxy(makeRequest("/admin/login")))).toBe("/en/admin/login");
       expect(proxy(makeRequest("/sr/admin/login")).status).toBe(200);
+    });
+
+    it("sends an already logged-in admin from the login page to the admin page", () => {
+      const cookies = { [ADMIN_COOKIE]: adminToken() };
+      expectRedirect(proxy(makeRequest("/admin/login", cookies)), "/admin");
+      expectRedirect(proxy(makeRequest("/sr/admin/login", cookies)), "/sr/admin");
     });
 
     it("does not treat lookalike paths as admin pages", () => {

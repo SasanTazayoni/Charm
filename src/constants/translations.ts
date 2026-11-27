@@ -102,6 +102,8 @@ export const translations = {
     replaceSuccess:         createTranslation("Photo replaced successfully.", "Fotografija je uspješno zamijenjena."),
     replaceError:           createTranslation("Replace failed. Please try again.", "Zamjena nije uspjela. Pokušajte ponovo."),
     confirmDelete:          createTranslation("Delete this photo?", "Obrisati ovu fotografiju?"),
+    logoutError:            createTranslation("Log out failed. Please try again.", "Odjava nije uspjela. Pokušajte ponovo."),
+    loadingPhotos:          createTranslation("Loading photos…", "Učitavanje fotografija…"),
     cancel:                 createTranslation("Cancel", "Odustani"),
     delete:                 createTranslation("Delete", "Obriši"),
   },

@@ -42,6 +42,10 @@ export function proxy(request: NextRequest) {
     return redirectTo(request, localizedPath(language, ROUTES.adminLogin));
   }
 
+  if (path === ROUTES.adminLogin && isAdminRequest(request)) {
+    return redirectTo(request, localizedPath(language, ROUTES.admin));
+  }
+
   if (locale === null) {
     const url = request.nextUrl.clone();
     url.pathname = `/${DEFAULT_LOCALE}${path === "/" ? "" : path}`;

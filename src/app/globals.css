@@ -1050,7 +1050,12 @@ body {
   border-color: var(--brand-gold);
 }
 
+.admin-login-status {
+  margin-top: -1rem;
+}
+
 .admin-login-error {
+  margin-top: 1rem;
   color: #e53e3e;
   font-size: 0.8rem;
   text-align: center;
@@ -1084,26 +1089,27 @@ body {
   letter-spacing: 0.05em;
 }
 
-.admin-upload-error {
-  color: #e53e3e;
-  font-weight: 600;
+.admin-status {
   flex-basis: 100%;
   width: 100%;
   order: 1;
-  margin-top: 0.25rem;
+  margin-top: -1rem;
+}
+
+.admin-upload-error,
+.admin-upload-success {
+  font-weight: 600;
+  margin-top: 1.25rem;
   display: flex;
   justify-content: center;
 }
 
+.admin-upload-error {
+  color: #e53e3e;
+}
+
 .admin-upload-success {
   color: #38a169;
-  font-weight: 600;
-  flex-basis: 100%;
-  width: 100%;
-  order: 1;
-  margin-top: 0.25rem;
-  display: flex;
-  justify-content: center;
 }
 
 .admin-actions {
@@ -1243,8 +1249,7 @@ body {
     order: 1;
   }
 
-  .admin-upload-error,
-  .admin-upload-success {
+  .admin-status {
     order: 2;
   }
 }

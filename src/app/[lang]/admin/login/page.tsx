@@ -7,6 +7,7 @@ import axios from "axios";
 import CascadeButton from "@/components/CascadeButton";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
+import { ROUTES } from "@/constants/routes";
 import { localizedPath } from "@/lib/i18n";
 
 export default function AdminLogin() {
@@ -23,7 +24,7 @@ export default function AdminLogin() {
 
     try {
       await axios.post("/api/admin/login", { password });
-      router.push(localizedPath(language, "/admin"));
+      router.push(localizedPath(language, ROUTES.admin));
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;
@@ -57,11 +58,14 @@ export default function AdminLogin() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="admin-login-input"
+            aria-invalid={error ? true : undefined}
             autoFocus
           />
-          {error && <p className="admin-login-error">{error}</p>}
+          <div className="admin-login-status" role="alert">
+            {error && <p className="admin-login-error">{error}</p>}
+          </div>
           <CascadeButton type="submit" variant="gold" className="gold-button admin-login-button" disabled={loading}>
-            {tr.adminLogin.submit[language]}
+            {loading ? tr.adminLogin.submitting[language] : tr.adminLogin.submit[language]}
           </CascadeButton>
         </form>
       </div>

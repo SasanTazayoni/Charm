@@ -481,14 +481,47 @@ describe("AdminPage", () => {
     });
   });
 
-  it("redirects to login when page is restored from bfcache", async () => {
-    vi.mocked(axios.get).mockResolvedValue({ data: [] });
-    render(<LanguageProvider><AdminPage /></LanguageProvider>);
-    await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
+  describe("when the page is restored with Back or Forward", () => {
+    const restoreFromBackForwardCache = () =>
+      fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
 
-    fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    it("redirects to login if the session has ended", async () => {
+      vi.mocked(axios.get).mockResolvedValueOnce({ data: [] });
+      render(<LanguageProvider><AdminPage /></LanguageProvider>);
+      await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
 
-    expect(mockPush).toHaveBeenCalledWith("/admin/login");
+      vi.mocked(axios.get).mockRejectedValueOnce({ isAxiosError: true, response: { status: 401 } });
+      vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
+      restoreFromBackForwardCache();
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/admin/login"));
+      expect(axios.get).toHaveBeenLastCalledWith("/api/admin/session");
+    });
+
+    it("keeps a still-logged-in admin on the page", async () => {
+      vi.mocked(axios.get).mockResolvedValueOnce({ data: [] });
+      render(<LanguageProvider><AdminPage /></LanguageProvider>);
+      await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
+
+      vi.mocked(axios.get).mockResolvedValueOnce({ status: 204 });
+      restoreFromBackForwardCache();
+
+      await waitFor(() => expect(axios.get).toHaveBeenLastCalledWith("/api/admin/session"));
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    it("keeps the admin on the page if the check itself cannot reach the server", async () => {
+      vi.mocked(axios.get).mockResolvedValueOnce({ data: [] });
+      render(<LanguageProvider><AdminPage /></LanguageProvider>);
+      await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
+
+      vi.mocked(axios.get).mockRejectedValueOnce({ isAxiosError: true, response: undefined });
+      vi.spyOn(axios, "isAxiosError").mockReturnValue(true);
+      restoreFromBackForwardCache();
+
+      await waitFor(() => expect(axios.get).toHaveBeenLastCalledWith("/api/admin/session"));
+      expect(mockPush).not.toHaveBeenCalled();
+    });
   });
 
   it("does not redirect when pageshow fires without bfcache restore", async () => {
@@ -513,6 +546,76 @@ describe("AdminPage", () => {
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith("/admin/login");
     });
+  });
+
+  it("shows an error and stays on the page when logging out fails", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: [] });
+    vi.mocked(axios.post).mockRejectedValue(new Error("Network error"));
+
+    render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
+
+    fireEvent.click(screen.getByText(tr.admin.logout.English));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(tr.admin.logoutError.English);
+    });
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("disables the upload button and says it is uploading while a photo uploads", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: [] });
+    vi.mocked(axios.post).mockReturnValue(new Promise(() => {}));
+
+    render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    await waitFor(() => expect(screen.getByText(tr.admin.empty.English)).toBeTruthy());
+
+    fireEvent.change(screen.getByTestId("upload-input"), {
+      target: { files: [new File(["x"], "new.jpg", { type: "image/jpeg" })] },
+    });
+
+    const button = await screen.findByRole("button", { name: tr.admin.uploading.English });
+    expect(button).toBeDisabled();
+  });
+
+  it("announces status messages to screen readers", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
+    vi.mocked(axios.post).mockResolvedValue({ data: { url: "https://blob.vercel.com/gallery/new.jpg", pathname: "gallery/new.jpg" } });
+
+    const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    await waitFor(() => expect(container.querySelector(".admin-photo-item")).toBeTruthy());
+
+    fireEvent.change(screen.getByTestId("upload-input"), {
+      target: { files: [new File(["x"], "new.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(tr.admin.uploadSuccess.English);
+    });
+  });
+
+  it("gives the loading spinner an accessible name", () => {
+    vi.mocked(axios.get).mockReturnValue(new Promise(() => {}));
+    render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    const label = screen.getByText(tr.admin.loadingPhotos.English);
+    expect(label.closest('[role="status"]')).toContainElement(document.querySelector(".gallery-spinner") as HTMLElement);
+  });
+
+  it("deletes only once when Delete is clicked twice before the dialog closes", async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: mockPhotos });
+    vi.mocked(axios.delete).mockResolvedValue({});
+
+    const { container } = render(<LanguageProvider><AdminPage /></LanguageProvider>);
+    await waitFor(() => fireEvent.click(container.querySelector(".admin-delete-button")!));
+
+    const deleteButton = screen.getByText(tr.admin.delete.English);
+    fireEvent.click(deleteButton);
+    fireEvent.click(deleteButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(tr.admin.deleteSuccess.English)).toBeTruthy();
+    });
+    expect(axios.delete).toHaveBeenCalledOnce();
   });
 
   it("redirects to the Serbian login on logout from the Serbian admin", async () => {
