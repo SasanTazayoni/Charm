@@ -19,6 +19,14 @@
   --color-brand-gold: var(--brand-gold);
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+html:has(.modal[open]) {
+  overflow: hidden;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -786,11 +794,13 @@ body {
 }
 
 .lightbox-image {
-  width: auto;
+  width: min(85vh, 90vw);
+  max-width: 100%;
   height: auto;
-  max-width: 90vw;
-  max-height: 85vh;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
   border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--brand-gold);
   display: block;
 }
 

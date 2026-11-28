@@ -8,6 +8,8 @@ import { MAX_IMAGE_DIMENSION } from "@/constants/upload";
 import Modal from "@/components/modals/Modal";
 import type { Photo } from "@/types/photo";
 
+export const LIGHTBOX_IMAGE_SIZES = "(min-aspect-ratio: 85/90) 85vh, 90vw";
+
 type Props = {
   isOpen: boolean;
   isVisible: boolean;
@@ -37,7 +39,7 @@ export default function LightboxModal({ isOpen, isVisible, onClose, photo, alt }
             alt={alt}
             width={MAX_IMAGE_DIMENSION}
             height={MAX_IMAGE_DIMENSION}
-            sizes="90vw"
+            sizes={LIGHTBOX_IMAGE_SIZES}
             className="lightbox-image"
           />
         </div>

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import LightboxModal from "./LightboxModal";
+import LightboxModal, { LIGHTBOX_IMAGE_SIZES } from "./LightboxModal";
 import { LanguageProvider, type Language } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 import { pressEscapeOn } from "@/test/dialog";
@@ -50,7 +50,7 @@ describe("LightboxModal", () => {
 
   it("asks for an optimised image sized to the screen instead of the full original", () => {
     renderLightbox();
-    expect(screen.getByRole("img")).toHaveAttribute("sizes", "90vw");
+    expect(screen.getByRole("img")).toHaveAttribute("sizes", LIGHTBOX_IMAGE_SIZES);
   });
 
   it("starts with focus on the close button", () => {
