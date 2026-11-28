@@ -664,7 +664,23 @@ body {
   aspect-ratio: 1;
   border-radius: 10px;
   overflow: visible;
+}
+
+.gallery-item-button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
   cursor: pointer;
+}
+
+.gallery-item-button:focus-visible {
+  outline: 2px solid var(--brand-gold);
+  outline-offset: 4px;
 }
 
 .gallery-item-inner {
@@ -696,7 +712,9 @@ body {
 }
 
 .gallery-item:hover::before,
-.gallery-item:hover::after {
+.gallery-item:hover::after,
+.gallery-item:has(.gallery-item-button:focus-visible)::before,
+.gallery-item:has(.gallery-item-button:focus-visible)::after {
   opacity: 1;
   animation: rotation 2s linear infinite;
 }
@@ -706,25 +724,9 @@ body {
   transition: transform 400ms ease-in-out;
 }
 
-.gallery-item:hover .gallery-image {
+.gallery-item:hover .gallery-image,
+.gallery-item-button:focus-visible .gallery-image {
   transform: scale(1.05);
-}
-
-.gallery-loading {
-  display: flex;
-  justify-content: center;
-  padding: 4rem 0;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.gallery-spinner {
-  color: var(--brand-gold);
-  animation: spin 1s linear infinite;
 }
 
 .gallery-empty {
@@ -784,6 +786,8 @@ body {
 }
 
 .lightbox-image {
+  width: auto;
+  height: auto;
   max-width: 90vw;
   max-height: 85vh;
   border-radius: 5px;

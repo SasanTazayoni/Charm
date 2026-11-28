@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@vercel/blob": "^2.3.3",
-    "axios": "^1.21.1",
     "cookies-next": "^6.1.1",
     "lucide-react": "^1.7.0",
     "next": "^16.4.6",

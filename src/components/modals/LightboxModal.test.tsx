@@ -7,6 +7,12 @@ import { translations as tr } from "@/constants/translations";
 import { pressEscapeOn } from "@/test/dialog";
 import type { Photo } from "@/types/photo";
 
+vi.mock("next/image", () => ({
+  default: ({ src, alt, sizes }: { src: string; alt: string; sizes?: string }) => <img src={src} alt={alt} sizes={sizes} />,
+}));
+
+const ALT = "Charm nail art, 3 of 12";
+
 const PHOTO: Photo = {
   url: "https://store.public.blob.vercel-storage.com/gallery/nails.jpg",
   pathname: "gallery/nails.jpg",
@@ -17,10 +23,11 @@ const renderLightbox = ({
   photo = PHOTO as Photo | null,
   onClose = vi.fn(),
   language = "English" as Language,
+  alt = ALT,
 } = {}) =>
   render(
     <LanguageProvider language={language}>
-      <LightboxModal isOpen={isOpen} isVisible={isOpen} onClose={onClose} photo={photo} />
+      <LightboxModal isOpen={isOpen} isVisible={isOpen} onClose={onClose} photo={photo} alt={alt} />
     </LanguageProvider>,
   );
 
@@ -35,10 +42,15 @@ describe("LightboxModal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("shows the selected photo in a named dialog", () => {
+  it("shows the selected photo in a dialog named after it", () => {
     renderLightbox();
-    expect(screen.getByRole("dialog", { name: tr.gallery.photoAlt.English })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: tr.gallery.photoAlt.English })).toHaveAttribute("src", PHOTO.url);
+    expect(screen.getByRole("dialog", { name: ALT })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: ALT })).toHaveAttribute("src", PHOTO.url);
+  });
+
+  it("asks for an optimised image sized to the screen instead of the full original", () => {
+    renderLightbox();
+    expect(screen.getByRole("img")).toHaveAttribute("sizes", "90vw");
   });
 
   it("starts with focus on the close button", () => {
@@ -67,8 +79,8 @@ describe("LightboxModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("is labelled in Serbian when the language is Serbian", () => {
+  it("labels the close button in Serbian when the language is Serbian", () => {
     renderLightbox({ language: "Serbian" });
-    expect(screen.getByRole("dialog", { name: tr.gallery.photoAlt.Serbian })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: tr.gallery.closeLabel.Serbian })).toBeInTheDocument();
   });
 });

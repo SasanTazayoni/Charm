@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import axios from "axios";
 import CascadeButton from "@/components/CascadeButton";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 import { ROUTES } from "@/constants/routes";
+import { httpStatusOf, sendJson } from "@/lib/http";
 import { localizedPath } from "@/lib/i18n";
 
 export default function AdminLogin() {
@@ -17,29 +17,24 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  const loginErrorText = (err: unknown) => {
+    const status = httpStatusOf(err);
+    if (status === 401) return tr.adminLogin.errorWrongPassword[language];
+    if (status === 500) return tr.adminLogin.errorServer[language];
+    if (err instanceof TypeError) return tr.adminLogin.errorNoConnection[language];
+    return tr.adminLogin.errorGeneric[language];
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      await axios.post("/api/admin/login", { password });
+      await sendJson("/api/admin/login", "POST", { password });
       router.push(localizedPath(language, ROUTES.admin));
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        const status = err.response?.status;
-        if (status === 401) {
-          setError(tr.adminLogin.errorWrongPassword[language]);
-        } else if (status === 500) {
-          setError(tr.adminLogin.errorServer[language]);
-        } else if (!err.response) {
-          setError(tr.adminLogin.errorNoConnection[language]);
-        } else {
-          setError(tr.adminLogin.errorGeneric[language]);
-        }
-      } else {
-        setError(tr.adminLogin.errorGeneric[language]);
-      }
+      setError(loginErrorText(err));
     } finally {
       setLoading(false);
     }

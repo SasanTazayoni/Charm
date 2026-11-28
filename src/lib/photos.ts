@@ -1,13 +1,9 @@
 import { list } from "@vercel/blob";
-import { cacheTag } from "next/cache";
-import { NextResponse } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { GALLERY_PREFIX, PHOTOS_CACHE_TAG } from "@/constants/blob";
 import type { Photo } from "@/types/photo";
 
-async function getPhotos(): Promise<Photo[]> {
-  "use cache";
-  cacheTag(PHOTOS_CACHE_TAG);
-
+async function listAllPhotos(): Promise<Photo[]> {
   const photos: Photo[] = [];
   let cursor: string | undefined;
   do {
@@ -17,15 +13,20 @@ async function getPhotos(): Promise<Photo[]> {
     }
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
-
   return photos;
 }
 
-export async function GET() {
+export async function getPhotos(): Promise<Photo[] | null> {
+  "use cache";
+  cacheTag(PHOTOS_CACHE_TAG);
+
   try {
-    return NextResponse.json(await getPhotos());
+    const photos = await listAllPhotos();
+    cacheLife("hours");
+    return photos;
   } catch (error) {
     console.error("Listing photos failed:", error);
-    return NextResponse.json({ error: "Failed to load photos" }, { status: 500 });
+    cacheLife("minutes");
+    return null;
   }
 }
