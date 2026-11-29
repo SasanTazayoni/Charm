@@ -15,7 +15,7 @@ vi.mock("@/components/modals/LightboxModal", () => ({
     isOpen && photo ? <div role="dialog" aria-label={alt} data-url={photo.url} /> : null,
 }));
 
-const PHOTOS: Photo[] = [
+const PHOTOS: [Photo, Photo, Photo] = [
   { url: "https://store.public.blob.vercel-storage.com/gallery/a.jpg", pathname: "gallery/a.jpg" },
   { url: "https://store.public.blob.vercel-storage.com/gallery/b.jpg", pathname: "gallery/b.jpg" },
   { url: "https://store.public.blob.vercel-storage.com/gallery/c.jpg", pathname: "gallery/c.jpg" },

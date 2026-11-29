@@ -6,6 +6,7 @@ import { translations as tr } from "@/constants/translations";
 import { MAX_UPLOAD_BYTES } from "@/constants/upload";
 import { prepareImageForUpload } from "@/lib/prepareImageForUpload";
 import { jsonResponse, requestTo, stubFetch } from "@/test/fetch";
+import { nth } from "@/test/nth";
 import type { Photo } from "@/types/photo";
 
 const mockPush = vi.fn();
@@ -38,7 +39,7 @@ vi.mock("@/components/modals/ConfirmDeleteModal", async () => {
 });
 
 const STORE = "https://store.public.blob.vercel-storage.com";
-const PHOTOS: Photo[] = [
+const PHOTOS: [Photo, Photo] = [
   { url: `${STORE}/gallery/photo1.jpg`, pathname: "gallery/photo1.jpg" },
   { url: `${STORE}/gallery/photo2.jpg`, pathname: "gallery/photo2.jpg" },
 ];
@@ -56,11 +57,11 @@ const renderPanel = (initialPhotos: Photo[] | null = PHOTOS, language: Language 
 const jpeg = (name = "new.jpg") => new File(["content"], name, { type: "image/jpeg" });
 const selectUpload = (file: File) => fireEvent.change(screen.getByTestId("upload-input"), { target: { files: [file] } });
 const selectReplacement = (photoIndex: number, file: File) => {
-  fireEvent.click(document.querySelectorAll(".admin-replace-button")[photoIndex]);
+  fireEvent.click(nth(document.querySelectorAll(".admin-replace-button"), photoIndex));
   fireEvent.change(screen.getByTestId("replace-input"), { target: { files: [file] } });
 };
 const openDeleteConfirmation = (photoIndex = 0) =>
-  fireEvent.click(document.querySelectorAll(".admin-delete-button")[photoIndex]);
+  fireEvent.click(nth(document.querySelectorAll(".admin-delete-button"), photoIndex));
 const statusText = () => screen.getByRole("status").textContent;
 
 describe("AdminPanel", () => {

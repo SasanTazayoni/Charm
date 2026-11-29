@@ -20,31 +20,6 @@ describe("CascadeButton", () => {
     expect(container.querySelector(".cascade-button")).toBeTruthy();
   });
 
-  it("forwards an object ref to the button element", () => {
-    const ref = { current: null as HTMLButtonElement | null };
-    render(
-      <CascadeButton ref={ref} variant="gold">
-        Click me
-      </CascadeButton>,
-    );
-    expect(ref.current).toBeTruthy();
-  });
-
-  it("forwards a callback ref to the button element", () => {
-    let captured: HTMLButtonElement | null = null;
-    render(
-      <CascadeButton
-        ref={(el) => {
-          captured = el;
-        }}
-        variant="gold"
-      >
-        Click me
-      </CascadeButton>,
-    );
-    expect(captured).toBeTruthy();
-  });
-
   it("passes disabled prop to the button", () => {
     render(
       <CascadeButton variant="gold" disabled>
@@ -107,7 +82,7 @@ describe("CascadeButton", () => {
         <CascadeButton variant="gold">Click</CascadeButton>,
       );
       const square = container.querySelector(".cascade-square") as HTMLElement;
-      expect(square.style.backgroundColor).toBe("var(--brand-gold-dark)");
+      expect(square.style.backgroundColor).toBe("rgb(138, 109, 31)");
     });
 
     it("applies pink color to squares for pink-outline variant", () => {
@@ -115,7 +90,7 @@ describe("CascadeButton", () => {
         <CascadeButton variant="pink-outline">Click</CascadeButton>,
       );
       const square = container.querySelector(".cascade-square") as HTMLElement;
-      expect(square.style.backgroundColor).toBe("rgba(242, 120, 161, 0.25)");
+      expect(square.style.backgroundColor).toBe("rgba(242, 120, 161, 0.45)");
     });
 
     it("reveals square at cursor position on mouseenter", () => {

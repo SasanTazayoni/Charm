@@ -31,6 +31,12 @@ const renderNavbar = (language: Language = "English") =>
 
 const menuButton = () => document.querySelector(".navbar-hamburger") as HTMLButtonElement;
 const mobileMenu = () => document.getElementById("mobile-menu");
+const withinMobileMenu = () => {
+  const menu = mobileMenu();
+  if (!menu) throw new Error("The mobile menu is not open");
+  return within(menu);
+};
+const mobileMenuLink = (name: string) => withinMobileMenu().getByRole("link", { name });
 const openMenu = () => userEvent.click(screen.getByRole("button", { name: tr.navbar.openMenu.English }));
 const intersect = (id: string, isIntersecting: boolean) =>
   act(() => {
@@ -100,7 +106,7 @@ describe("Navbar", () => {
 
       const button = screen.getByRole("button", { name: tr.navbar.closeMenu.English });
       expect(button).toHaveAttribute("aria-expanded", "true");
-      expect(within(mobileMenu()!).getAllByRole("link")).toHaveLength(4);
+      expect(withinMobileMenu().getAllByRole("link")).toHaveLength(4);
     });
 
     it("closes when the button is clicked again", async () => {
@@ -115,7 +121,7 @@ describe("Navbar", () => {
     it("closes on Escape and puts focus back on the menu button", async () => {
       renderNavbar();
       await openMenu();
-      within(mobileMenu()!).getAllByRole("link")[1].focus();
+      mobileMenuLink(tr.navbar.pricing.English).focus();
 
       await userEvent.keyboard("{Escape}");
 
@@ -126,7 +132,7 @@ describe("Navbar", () => {
     it("closes when focus leaves the navigation", async () => {
       renderNavbar();
       await openMenu();
-      within(mobileMenu()!).getAllByRole("link")[3].focus();
+      mobileMenuLink(tr.navbar.contact.English).focus();
 
       await userEvent.tab();
 
@@ -137,18 +143,18 @@ describe("Navbar", () => {
     it("stays open while focus moves between its own links", async () => {
       renderNavbar();
       await openMenu();
-      within(mobileMenu()!).getAllByRole("link")[0].focus();
+      mobileMenuLink(tr.navbar.about.English).focus();
 
       await userEvent.tab();
 
-      expect(within(mobileMenu()!).getAllByRole("link")[1]).toHaveFocus();
+      expect(mobileMenuLink(tr.navbar.pricing.English)).toHaveFocus();
       expect(menuButton()).toHaveAttribute("aria-expanded", "true");
     });
 
     it("closes after a link is chosen", async () => {
       renderNavbar();
       await openMenu();
-      await userEvent.click(within(mobileMenu()!).getByRole("link", { name: tr.navbar.contact.English }));
+      await userEvent.click(mobileMenuLink(tr.navbar.contact.English));
       await waitFor(() => expect(mobileMenu()).toBeNull());
     });
 

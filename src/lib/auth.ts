@@ -36,10 +36,8 @@ export function verifySessionToken(
 ): boolean {
   if (!token || !secret) return false;
 
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  const [version, expiresAtRaw, signatureRaw] = parts;
-  if (version !== TOKEN_VERSION || !/^\d+$/.test(expiresAtRaw)) return false;
+  const [version, expiresAtRaw = "", signatureRaw = "", ...extra] = token.split(".");
+  if (extra.length > 0 || version !== TOKEN_VERSION || !/^\d+$/.test(expiresAtRaw)) return false;
   if (Number(expiresAtRaw) * 1000 <= now) return false;
 
   const expected = sign(`${version}.${expiresAtRaw}`, secret);

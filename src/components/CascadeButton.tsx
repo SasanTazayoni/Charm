@@ -1,33 +1,22 @@
 "use client";
 
-import { useEffect, useRef, type ButtonHTMLAttributes, type Ref } from "react";
+import { useCallback, type ButtonHTMLAttributes } from "react";
 
 type Variant = "gold" | "pink-outline";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant: Variant;
-  ref?: Ref<HTMLButtonElement>;
 };
 
 const SQUARE_SIZE = 5;
 
 const SQUARE_COLORS: Record<Variant, string> = {
-  gold: "var(--brand-gold-dark)",
-  "pink-outline": "rgba(242, 120, 161, 0.25)",
+  gold: "rgb(138, 109, 31)",
+  "pink-outline": "rgba(242, 120, 161, 0.45)",
 };
 
-export default function CascadeButton({ children, className = "", variant, ref: externalRef, ...props }: Props) {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  function setRefs(el: HTMLButtonElement | null) {
-    (buttonRef as { current: HTMLButtonElement | null }).current = el;
-    if (typeof externalRef === "function") externalRef(el);
-    else if (externalRef) (externalRef as { current: HTMLButtonElement | null }).current = el;
-  }
-
-  useEffect(() => {
-    const button = buttonRef.current!;
-
+export default function CascadeButton({ children, className = "", variant, ...props }: Props) {
+  const attachCascade = useCallback((button: HTMLButtonElement) => {
     const squareColor = SQUARE_COLORS[variant];
     const buttonWidth = button.offsetWidth;
     const buttonHeight = button.offsetHeight;
@@ -35,13 +24,13 @@ export default function CascadeButton({ children, className = "", variant, ref: 
     const rows = Math.ceil(buttonHeight / SQUARE_SIZE);
     const total = rows * cols;
 
-    if (total === 0) return;
+    if (total === 0) return () => {};
 
     const revealedSquares = new Uint8Array(total);
     const squares: HTMLDivElement[] = [];
     let isHovering = false;
     let frontierSquares: number[] = [];
-    let intervalId: ReturnType<typeof setInterval> | null = null;
+    let intervalId: ReturnType<typeof setInterval> | undefined;
 
     const squaresContainer = document.createElement("div");
     squaresContainer.className = "squares-container";
@@ -62,7 +51,7 @@ export default function CascadeButton({ children, className = "", variant, ref: 
     squaresContainer.appendChild(fragment);
 
     function getCursorCell(e: MouseEvent): [number, number] {
-      const rect = button!.getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
       const col = Math.max(0, Math.min(cols - 1, Math.floor((e.clientX - rect.left) / SQUARE_SIZE)));
       const row = Math.max(0, Math.min(rows - 1, Math.floor((e.clientY - rect.top) / SQUARE_SIZE)));
       return [row, col];
@@ -72,15 +61,15 @@ export default function CascadeButton({ children, className = "", variant, ref: 
       const squareIndex = row * cols + col;
       if (revealedSquares[squareIndex]) return;
       revealedSquares[squareIndex] = 1;
-      squares[squareIndex].style.opacity = "0";
+      squares[squareIndex]?.style.setProperty("opacity", "0");
       frontierSquares.push(squareIndex);
       if (!intervalId) intervalId = setInterval(processWave, 20);
     }
 
     function processWave(): void {
       if (frontierSquares.length === 0) {
-        clearInterval(intervalId!);
-        intervalId = null;
+        clearInterval(intervalId);
+        intervalId = undefined;
         return;
       }
       const nextFrontier: number[] = [];
@@ -96,7 +85,7 @@ export default function CascadeButton({ children, className = "", variant, ref: 
             const neighborIndex = neighborRow * cols + neighborCol;
             if (!revealedSquares[neighborIndex]) {
               revealedSquares[neighborIndex] = 1;
-              squares[neighborIndex].style.opacity = "0";
+              squares[neighborIndex]?.style.setProperty("opacity", "0");
               nextFrontier.push(neighborIndex);
             }
           }
@@ -106,28 +95,26 @@ export default function CascadeButton({ children, className = "", variant, ref: 
     }
 
     function handleMouseEnter(e: MouseEvent): void {
-      if (!button || button.disabled) return;
+      if (button.disabled) return;
       isHovering = true;
       const [row, col] = getCursorCell(e);
       startWave(row, col);
     }
 
     function handleMouseMove(e: MouseEvent): void {
-      if (!isHovering || !button || button.disabled) return;
+      if (!isHovering || button.disabled) return;
       const [row, col] = getCursorCell(e);
       startWave(row, col);
     }
 
     function handleMouseLeave(): void {
       isHovering = false;
-      if (intervalId !== null) {
-        clearInterval(intervalId);
-        intervalId = null;
-      }
+      clearInterval(intervalId);
+      intervalId = undefined;
       frontierSquares = [];
       for (let i = 0; i < total; i++) {
         if (revealedSquares[i]) {
-          squares[i].style.opacity = "1";
+          squares[i]?.style.setProperty("opacity", "1");
           revealedSquares[i] = 0;
         }
       }
@@ -146,7 +133,7 @@ export default function CascadeButton({ children, className = "", variant, ref: 
   }, [variant]);
 
   return (
-    <button ref={setRefs} className={`cascade-button ${className}`} {...props}>
+    <button ref={attachCascade} className={`cascade-button ${className}`} {...props}>
       <span className="cascade-button-content">{children}</span>
     </button>
   );

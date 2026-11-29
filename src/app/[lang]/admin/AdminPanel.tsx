@@ -78,14 +78,15 @@ export default function AdminPanel({ initialPhotos }: { initialPhotos: Photo[] |
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const input = e.target;
+    const selected = input.files?.[0];
+    if (!selected) return;
 
     setUploading(true);
     setStatus(null);
 
     try {
-      const file = await prepareSelectedFile(files[0]);
+      const file = await prepareSelectedFile(selected);
       if (!file) return;
 
       const formData = new FormData();
@@ -97,7 +98,7 @@ export default function AdminPanel({ initialPhotos }: { initialPhotos: Photo[] |
       setStatus({ text: uploadErrorText(error, tr.admin.uploadError[language]), type: "error" });
     } finally {
       setUploading(false);
-      fileInputRef.current!.value = "";
+      input.value = "";
     }
   };
 
@@ -125,15 +126,16 @@ export default function AdminPanel({ initialPhotos }: { initialPhotos: Photo[] |
   };
 
   const handleReplaceSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
+    const input = e.target;
+    const selected = input.files?.[0];
     const targetUrl = replaceTargetRef.current;
-    if (!files || files.length === 0 || !targetUrl) return;
+    if (!selected || !targetUrl) return;
 
     setReplacingUrl(targetUrl);
     setStatus(null);
 
     try {
-      const file = await prepareSelectedFile(files[0], targetUrl);
+      const file = await prepareSelectedFile(selected, targetUrl);
       if (!file) return;
 
       const formData = new FormData();
@@ -147,7 +149,7 @@ export default function AdminPanel({ initialPhotos }: { initialPhotos: Photo[] |
     } finally {
       setReplacingUrl(null);
       replaceTargetRef.current = null;
-      replaceFileInputRef.current!.value = "";
+      input.value = "";
     }
   };
 
