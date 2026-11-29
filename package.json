@@ -39,14 +39,11 @@
     "typescript": "^5",
     "vitest": "^4.1.12"
   },
-  "description": "",
-  "main": "index.js",
+  "description": "Bilingual website and gallery manager for Charm, a nail salon in Bijeljina run by Mirjana.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SasanTazayoni/mirjana-nail-salon.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
