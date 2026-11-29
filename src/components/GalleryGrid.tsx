@@ -39,7 +39,7 @@ function GalleryContent({ photos, language, lightboxDisabled, onOpen }: ContentP
         const position = photoPosition(language, index + 1, photos.length);
         const alt = `${tr.gallery.photoAlt[language]}, ${position}`;
         const image = (
-          <div className="gallery-item-inner">
+          <span className="gallery-item-inner">
             <Image
               src={photo.url}
               alt={alt}
@@ -47,7 +47,7 @@ function GalleryContent({ photos, language, lightboxDisabled, onOpen }: ContentP
               sizes="(max-width: 768px) 50vw, 25vw"
               className="gallery-image"
             />
-          </div>
+          </span>
         );
 
         return (

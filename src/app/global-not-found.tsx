@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import CascadeButton from "@/components/CascadeButton";
+import CascadeLink from "@/components/CascadeLink";
 import Footer from "@/components/Footer";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
@@ -28,16 +27,17 @@ export default function GlobalNotFound() {
                   <p className="not-found-text">{tr.notFound.text.Serbian}</p>
                 </div>
                 <div className="not-found-actions">
-                  <Link href={localizedPath("English", "/")}>
-                    <CascadeButton variant="gold" className="gold-button not-found-button">
-                      {tr.notFound.button.English}
-                    </CascadeButton>
-                  </Link>
-                  <Link href={localizedPath("Serbian", "/")} lang={HTML_LANG.Serbian}>
-                    <CascadeButton variant="pink-outline" className="pink-outline-button not-found-button">
-                      {tr.notFound.button.Serbian}
-                    </CascadeButton>
-                  </Link>
+                  <CascadeLink href={localizedPath("English", "/")} variant="gold" className="gold-button not-found-button">
+                    {tr.notFound.button.English}
+                  </CascadeLink>
+                  <CascadeLink
+                    href={localizedPath("Serbian", "/")}
+                    lang={HTML_LANG.Serbian}
+                    variant="pink-outline"
+                    className="pink-outline-button not-found-button"
+                  >
+                    {tr.notFound.button.Serbian}
+                  </CascadeLink>
                 </div>
               </div>
             </div>

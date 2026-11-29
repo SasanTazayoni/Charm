@@ -5,9 +5,7 @@ import { translations as tr } from "@/constants/translations";
 
 vi.mock("@/lib/fonts", () => ({ fontClassNames: "" }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, lang }: { children: React.ReactNode; href: string; lang?: string }) => (
-    <a href={href} lang={lang}>{children}</a>
-  ),
+  default: ({ children, ...props }: React.ComponentProps<"a">) => <a {...props}>{children}</a>,
 }));
 
 const page = () => {
@@ -41,5 +39,11 @@ describe("GlobalNotFound", () => {
     expect(english?.getAttribute("href")).toBe("/");
     expect(serbian?.getAttribute("href")).toBe("/sr");
     expect(serbian?.getAttribute("lang")).toBe("sr-Latn");
+  });
+
+  it("makes the home links real links styled as buttons, with no button nested inside", () => {
+    const doc = page();
+    expect(doc.querySelectorAll("a button")).toHaveLength(0);
+    expect(doc.querySelectorAll("a.cascade-button.not-found-button")).toHaveLength(2);
   });
 });

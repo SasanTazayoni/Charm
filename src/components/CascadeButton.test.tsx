@@ -77,6 +77,14 @@ describe("CascadeButton", () => {
       expect(container.querySelectorAll(".cascade-square")).toHaveLength(120);
     });
 
+    it("builds the squares from spans, which are allowed inside a button", () => {
+      const { container } = render(
+        <CascadeButton variant="gold">Click</CascadeButton>,
+      );
+      expect(container.querySelector("button div")).toBeNull();
+      expect(container.querySelector("button span.squares-container span.cascade-square")).toBeTruthy();
+    });
+
     it("applies gold color to squares for gold variant", () => {
       const { container } = render(
         <CascadeButton variant="gold">Click</CascadeButton>,

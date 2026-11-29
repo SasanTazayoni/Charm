@@ -221,7 +221,9 @@ A password-protected admin panel at `/admin` (or `/sr/admin` in Serbian) allows 
 
 #### W3C HTML Validator
 
-The deployed site was validated using the [W3C HTML Validator](https://validator.w3.org/). The only notice returned was a trailing slash on void elements (e.g. `<meta />`), which is a known artifact of Next.js rendering JSX to HTML and has no practical effect on how browsers parse the page.
+Every page was validated using the [W3C HTML Validator](https://validator.w3.org/): the English and Serbian home pages, the admin login and admin panel in both languages, and the 404 page. No errors were found. The only messages were informational notes about the trailing slash on void elements (e.g. `<meta />`), which is a known artifact of Next.js rendering JSX to HTML and has no practical effect on how browsers parse the page.
+
+Re-validating after the redesign caught two real errors, which were fixed: each gallery photo button wrapped its image in a `<div>`, which is not allowed inside a `<button>`, and the 404 page placed buttons inside links. The gallery now uses a `<span>`, and the 404 page uses real links styled as buttons.
 
 #### W3C CSS Validator
 
@@ -305,7 +307,7 @@ Lighthouse was a helpful tool for checking where the website was experiencing th
 
 ### Automated testing
 
-The project has 414 automated tests across 51 test files, written with Vitest and React Testing Library. They cover every component, page, API route, hook and utility, and reach 100% statement, branch, function and line coverage.
+The project has 421 automated tests across 52 test files, written with Vitest and React Testing Library. They cover every component, page, API route, hook and utility, and reach 100% statement, branch, function and line coverage.
 
 ```bash
 npm run test:run   # run the tests once

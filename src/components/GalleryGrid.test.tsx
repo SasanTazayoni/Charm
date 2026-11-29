@@ -59,6 +59,12 @@ describe("GalleryGrid", () => {
     expect(screen.getByRole("img", { name: `${tr.gallery.photoAlt.English}, 2 of 3` })).toHaveAttribute("src", PHOTOS[1].url);
   });
 
+  it("only puts elements that are allowed inside a button in each photo button", () => {
+    const { container } = renderGrid(PHOTOS);
+    expect(container.querySelectorAll(".gallery-item-button")).toHaveLength(3);
+    expect(container.querySelector(".gallery-item-button div")).toBeNull();
+  });
+
   it("labels photos in Serbian when the language is Serbian", () => {
     renderGrid(PHOTOS, "Serbian");
     expect(screen.getByRole("button", { name: `${tr.gallery.openPhotoLabel.Serbian} 1 od 3` })).toBeInTheDocument();
