@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, act } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import Pricing from "./Pricing";
 import { LanguageProvider } from "@/context/LanguageContext";
 
@@ -35,6 +36,13 @@ describe("Pricing", () => {
     const { container } = render(<LanguageProvider><Pricing /></LanguageProvider>);
     const img = container.querySelector("img");
     expect(img?.getAttribute("src")).toBe("/pricing-small.png");
+  });
+
+  it("sends the large image from the server, before the screen size is known", () => {
+    currentMatches = true;
+    const html = renderToString(<LanguageProvider><Pricing /></LanguageProvider>);
+    expect(html).toContain('src="/pricing.jpg"');
+    expect(html).not.toContain("pricing-small");
   });
 
   it("switches to small image when media query changes to narrow", () => {

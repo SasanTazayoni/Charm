@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import Navbar, { MOBILE_NAV_QUERY } from "./Navbar";
 import { LanguageProvider, type Language } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
@@ -181,6 +182,16 @@ describe("Navbar", () => {
       renderNavbar();
       expect(mediaListener).toBeUndefined();
     });
+  });
+
+  it("renders on the server without the backdrop, which needs the browser's document", () => {
+    const html = renderToString(
+      <LanguageProvider>
+        <Navbar />
+      </LanguageProvider>,
+    );
+    expect(html).toContain(tr.navbar.about.English);
+    expect(html).not.toContain("navbar-mobile-backdrop");
   });
 
   describe("highlighting the current section", () => {
