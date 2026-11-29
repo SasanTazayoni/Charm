@@ -5,7 +5,7 @@ export function contentSecurityPolicy(isDev: boolean): string {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:"],
+    "img-src": ["'self'", "data:", "blob:", CLOUDINARY],
     "media-src": ["'self'", CLOUDINARY],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...(isDev ? ["ws:"] : [])],

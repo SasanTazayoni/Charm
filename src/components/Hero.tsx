@@ -5,63 +5,59 @@ import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 import { WHATSAPP_URL, INSTAGRAM_URL } from "@/constants/contact";
 import { OWNER_NAME } from "@/constants/site";
-import { FaWhatsapp, FaInstagram } from "react-icons/fa";
+import { REDUCED_MOTION_QUERY } from "@/constants/media";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { FaWhatsapp, FaInstagram, FaPause, FaPlay } from "react-icons/fa";
 import Divider from "@/components/Divider";
 
-const VIDEOS = [
-  "https://res.cloudinary.com/dfpneqsxy/video/upload/v1775236738/Charm/hero-video2_xkcmhn.mp4",
-  "https://res.cloudinary.com/dfpneqsxy/video/upload/v1775236741/Charm/hero-video3_bt3ffi.mp4",
-];
+const CLOUDINARY_VIDEOS = "https://res.cloudinary.com/dfpneqsxy/video/upload";
+const DELIVERY = "f_auto,q_auto,c_limit,w_1920";
+const VIDEO_IDS = [
+  "v1775236738/Charm/hero-video2_xkcmhn",
+  "v1775236741/Charm/hero-video3_bt3ffi",
+] as const;
+
+const VIDEOS = VIDEO_IDS.map((id) => `${CLOUDINARY_VIDEOS}/${DELIVERY}/${id}.mp4`);
+const POSTER = `${CLOUDINARY_VIDEOS}/so_0,${DELIVERY}/${VIDEO_IDS[0]}.jpg`;
 
 const FADE_DURATION = 2000;
 const DISPLAY_DURATION = 10000;
 
 export default function Hero() {
   const { language } = useLanguage();
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>(
-    Array(VIDEOS.length).fill(null),
-  );
-  const [opacities, setOpacities] = useState<number[]>(
-    VIDEOS.map((_, i) => (i === 0 ? 1 : 0)),
-  );
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [pausedByVisitor, setPausedByVisitor] = useState<boolean | null>(null);
+  const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const paused = pausedByVisitor ?? prefersReducedMotion;
+
   useEffect(() => {
-    const videos = videoRefs.current;
-    let displayTimer: ReturnType<typeof setTimeout> | undefined;
-    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+    const videos = videoRefs.current.filter((video) => video !== null);
 
-    function scheduleNext(index: number) {
-      displayTimer = setTimeout(() => {
-        const nextIndex = (index + 1) % VIDEOS.length;
-
-        const nextVideo = videos[nextIndex];
-        if (nextVideo) {
-          nextVideo.currentTime = 0;
-          nextVideo.play().catch(() => {});
-        }
-
-        setOpacities((prev) => {
-          const updated = [...prev];
-          updated[index] = 0;
-          updated[nextIndex] = 1;
-          return updated;
-        });
-
-        fadeTimer = setTimeout(() => {
-          videos[index]?.pause();
-          scheduleNext(nextIndex);
-        }, FADE_DURATION);
-      }, DISPLAY_DURATION - FADE_DURATION);
+    if (paused) {
+      videos.forEach((video) => video.pause());
+      return;
     }
 
-    videos[0]?.play().catch(() => {});
-    scheduleNext(0);
+    videos[activeIndex]?.play().catch(() => {});
+
+    const fadeTimer = setTimeout(() => {
+      videos.forEach((video, index) => {
+        if (index === activeIndex) return;
+        video.pause();
+        video.currentTime = 0;
+      });
+    }, FADE_DURATION);
+
+    const displayTimer = setTimeout(() => {
+      setActiveIndex((activeIndex + 1) % VIDEOS.length);
+    }, DISPLAY_DURATION - FADE_DURATION);
 
     return () => {
-      clearTimeout(displayTimer);
       clearTimeout(fadeTimer);
-      videos.forEach((video) => video?.pause());
+      clearTimeout(displayTimer);
     };
-  }, []);
+  }, [activeIndex, paused]);
 
   return (
     <div className="relative h-screen w-full overflow-hidden">
@@ -75,9 +71,10 @@ export default function Hero() {
           muted
           playsInline
           loop
-          preload={videoIndex === 0 ? "auto" : "none"}
+          poster={videoIndex === 0 ? POSTER : undefined}
+          preload={videoIndex === 0 ? "metadata" : "none"}
           style={{
-            opacity: opacities[videoIndex],
+            opacity: videoIndex === activeIndex ? 1 : 0,
             transition: `opacity ${FADE_DURATION}ms ease-in-out`,
           }}
           aria-hidden="true"
@@ -121,6 +118,15 @@ export default function Hero() {
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        className="hero-motion-toggle"
+        onClick={() => setPausedByVisitor(!paused)}
+        aria-label={paused ? tr.hero.playVideo[language] : tr.hero.pauseVideo[language]}
+      >
+        {paused ? <FaPlay size={14} aria-hidden="true" /> : <FaPause size={14} aria-hidden="true" />}
+      </button>
     </div>
   );
 }

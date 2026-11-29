@@ -455,6 +455,36 @@ body {
   color: var(--brand-pink-dark);
 }
 
+.hero-motion-toggle {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  z-index: 10;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--brand-pink);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--brand-pink);
+  cursor: pointer;
+  transition:
+    color 300ms ease-in-out,
+    border-color 300ms ease-in-out;
+}
+
+.hero-motion-toggle:hover {
+  color: var(--brand-pink-dark);
+  border-color: var(--brand-pink-dark);
+}
+
+.hero-motion-toggle:focus-visible {
+  outline: 2px solid var(--brand-gold);
+  outline-offset: 4px;
+}
+
 @media (max-width: 768px) {
   .hero-social-icons svg {
     width: 32px;
@@ -1368,4 +1398,16 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 1rem;
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

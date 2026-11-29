@@ -3,6 +3,7 @@ import { render, screen, fireEvent, createEvent } from "@testing-library/react";
 import ScrollToTop from "./ScrollToTop";
 import { LanguageProvider, type Language } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
+import { REDUCED_MOTION_QUERY } from "@/constants/media";
 
 const renderButton = (language: Language = "English") =>
   render(
@@ -61,6 +62,17 @@ describe("ScrollToTop", () => {
     scrollTo(900);
     fireEvent.click(button());
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+  });
+
+  it("jumps straight to the top for visitors who prefer reduced motion", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query) => ({ matches: query === REDUCED_MOTION_QUERY, media: query }) as MediaQueryList,
+    );
+    renderButton();
+    scrollTo(900);
+    fireEvent.click(button());
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    vi.restoreAllMocks();
   });
 
   it("starts pulsing once its fade-in has finished", () => {

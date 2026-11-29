@@ -11,8 +11,9 @@ describe("contentSecurityPolicy", () => {
     expect(directive(production, "frame-ancestors")).toBe("frame-ancestors 'none'");
   });
 
-  it("only loads content from this site, plus the hero videos from Cloudinary", () => {
+  it("only loads content from this site, plus the hero videos and their poster from Cloudinary", () => {
     expect(directive(production, "default-src")).toBe("default-src 'self'");
+    expect(directive(production, "img-src")).toBe("img-src 'self' data: blob: https://res.cloudinary.com");
     expect(directive(production, "media-src")).toBe("media-src 'self' https://res.cloudinary.com");
     expect(directive(production, "connect-src")).toBe("connect-src 'self'");
   });

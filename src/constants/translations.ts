@@ -35,6 +35,8 @@ export const translations = {
 
   hero: {
     subtitle: createTranslation("Professional Nail Artist", "Profesionalna umjetnica nokta"),
+    pauseVideo: createTranslation("Pause background video", "Zaustavi video u pozadini"),
+    playVideo: createTranslation("Play background video", "Pokreni video u pozadini"),
   },
 
   about: {

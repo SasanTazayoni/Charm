@@ -4,6 +4,7 @@ import { useEffect, useState, type TransitionEvent } from "react";
 import { FaArrowUp } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
+import { REDUCED_MOTION_QUERY } from "@/constants/media";
 
 export default function ScrollToTop() {
   const { language } = useLanguage();
@@ -29,7 +30,9 @@ export default function ScrollToTop() {
 
   return (
     <button
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      onClick={() =>
+        window.scrollTo({ top: 0, behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches ? "auto" : "smooth" })
+      }
       onTransitionEnd={startPulsingOnceShown}
       className={[
           "scroll-to-top",
