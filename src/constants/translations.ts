@@ -131,6 +131,7 @@ export const translations = {
     passwordPlaceholder: createTranslation("Password", "Lozinka"),
     errorWrongPassword:  createTranslation("Incorrect password.", "Netačna lozinka."),
     errorServer:         createTranslation("Server error. Please contact the administrator.", "Greška na serveru. Kontaktirajte administratora."),
+    errorTooManyAttempts: createTranslation("Too many attempts. Please wait a minute and try again.", "Previše pokušaja. Sačekajte minut i pokušajte ponovo."),
     errorNoConnection:   createTranslation("No connection. Check your internet and try again.", "Nema veze. Provjerite internet i pokušajte ponovo."),
     errorGeneric:        createTranslation("Something went wrong. Please try again.", "Nešto je pošlo po krivu. Pokušajte ponovo."),
     submit:              createTranslation("Log in", "Prijava"),

@@ -20,6 +20,7 @@ export default function AdminLogin() {
   const loginErrorText = (err: unknown) => {
     const status = httpStatusOf(err);
     if (status === 401) return tr.adminLogin.errorWrongPassword[language];
+    if (status === 429) return tr.adminLogin.errorTooManyAttempts[language];
     if (status === 500) return tr.adminLogin.errorServer[language];
     if (err instanceof TypeError) return tr.adminLogin.errorNoConnection[language];
     return tr.adminLogin.errorGeneric[language];

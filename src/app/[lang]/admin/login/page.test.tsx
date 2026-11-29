@@ -90,6 +90,7 @@ describe("AdminLogin", () => {
   describe.each(["English", "Serbian"] as const)("errors in %s", (language) => {
     it.each([
       ["a wrong password (401)", () => jsonResponse(401), "errorWrongPassword"],
+      ["too many attempts (429)", () => jsonResponse(429), "errorTooManyAttempts"],
       ["a server error (500)", () => jsonResponse(500), "errorServer"],
       ["an unexpected status (418)", () => jsonResponse(418), "errorGeneric"],
     ] as const)("shows the right message for %s", async (_label, response, key) => {
