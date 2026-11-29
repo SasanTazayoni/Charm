@@ -235,11 +235,11 @@ No errors were found.
 
 #### ESLint / TypeScript
 
-The project was linted using ESLint and the TypeScript compiler with no errors:
+The project passes ESLint and the TypeScript compiler, which runs in strict mode, with no errors or warnings:
 
 ```bash
-npx eslint src
-npx tsc --noEmit
+npm run lint
+npm run typecheck
 ```
 
 ### Testing user stories
@@ -250,7 +250,7 @@ As a user, I want to see example nail work in a gallery so I can judge the quali
 → A responsive photo gallery on the main page displays Mirjana's work, fetched from Vercel Blob storage and presented in a clean grid layout.
 
 As a user, I want to view pricing information so I know what to expect before reaching out.
-→ A dedicated pricing section on the main page presents a pricing card with all relevant information.
+→ A dedicated pricing section on the main page shows the full price list in the visitor's language, with an image sized for phones and another for larger screens.
 
 As a user, I want to read about the nail technician's background and qualifications so I can feel confident in their expertise.
 → The about section introduces Mirjana with a personal biography and a link that opens her formal qualification certificate in a lightbox modal.
@@ -263,23 +263,23 @@ As a user, I want a contact section so I can reach out directly.
 **Language**
 
 As a Serbian-speaking user, I want to switch the site to Serbian so I can read it in my native language.
-→ A language toggle in the hero section switches all site text between English and Serbian, with the preference persisted in a cookie across the session.
+→ A language toggle at the top right of the hero section switches the whole site to Serbian at `/sr`, down to every button label. The choice is saved in a cookie, so the site, including the admin panel, opens in Serbian on the next visit.
 
 **Accessibility & Experience**
 
 As a user, I want the site to work well on my phone so I can browse on the go.
-→ The site is fully responsive across all screen sizes, with a collapsible hamburger menu on mobile and adapted grid layouts at each breakpoint.
+→ The site is fully responsive across all screen sizes, with a collapsible hamburger menu on mobile, a pricing image made for phone screens, and a gallery that steps down from four columns to one as the screen narrows.
 
 As a user, I want the gallery to open images in a lightbox so I can view them clearly without leaving the page.
-→ Clicking any gallery photo opens it in a fullscreen lightbox modal with a close button and keyboard support (Escape key).
+→ Clicking any gallery photo, or selecting it with the keyboard, opens it in a fullscreen lightbox modal. Keyboard focus moves into the lightbox and returns to the photo when it closes, and it can be closed with the close button, the Escape key or a click outside the photo.
 
 As a user, I want the site to load quickly even with many photos so I am not waiting around.
-→ Images are served from Vercel Blob with optimised delivery, and Next.js handles server-side rendering and static optimisation for fast initial load times.
+→ The gallery is rendered on the server from a cached list of photos, so it appears with the rest of the page. Next.js resizes every image to fit the visitor's screen and loads gallery photos only as they scroll into view. The hero videos were compressed from about 75 MB to about 6 MB, and only the first one loads straight away.
 
 **Admin**
 
 As the salon owner, I want to upload, replace, and delete gallery photos through a protected admin panel so I can keep the portfolio up to date without touching code.
-→ A password-protected admin panel at `/admin` allows the salon owner to upload, replace, and delete photos directly, with confirmation dialogs, duplicate detection, and clear status feedback for every action.
+→ A password-protected admin panel at `/admin` (or `/sr/admin`) allows the salon owner to upload, replace, and delete photos directly, with confirmation dialogs, duplicate detection, and clear status feedback for every action. Large phone photos are shrunk automatically before uploading, and changes appear on the live site straight away.
 
 ### Lighthouse testing
 
@@ -305,13 +305,23 @@ Lighthouse was a helpful tool for checking where the website was experiencing th
 
 ### Automated testing
 
-Automated tests were implemented across all 24 test files covering every component, page, API route, hook, and utility — 177 tests in total, using Vitest and React Testing Library.
+The project has 414 automated tests across 51 test files, written with Vitest and React Testing Library. They cover every component, page, API route, hook and utility, and reach 100% statement, branch, function and line coverage.
+
+```bash
+npm run test:run   # run the tests once
+npm test           # run the tests and re-run them on every change
+npm run coverage   # run the tests with a coverage report
+```
+
+### Continuous integration
+
+A GitHub Actions workflow runs on every push to `main` and every pull request. It runs the linter, the type check, the tests and an `npm audit` of the production dependencies as four separate checks, so a failure shows exactly what broke.
 
 ![Unit tests for the application](documentation/unittests.png)
 
 ### Bugs
 
-- There is a bug where the page freezes and does not load properly when clicking the back or forward buttons - this is a known NextJS bug.
+- **Fixed:** the page used to freeze when using the browser's back and forward buttons. This no longer happens since the language routing was rebuilt around separate English and Serbian addresses, and it was retested on the live site by moving back and forth between the English, Serbian, login and 404 pages.
 
 ## Deployment
 
