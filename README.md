@@ -84,6 +84,7 @@ A fullscreen hero section plays short clips of nail work, fading between them au
 
 ![Hero](documentation/hero.png)
 ![Hero in Serbian](documentation/heroserbian.png)
+![Hero video pause button](documentation/heropause.png)
 
 #### About
 
@@ -119,6 +120,7 @@ The contact section provides a WhatsApp link so visitors can reach Mirjana direc
 A minimal footer displays the copyright notice and a Privacy & Cookie Notice link. The notice opens in a modal and explains, in the visitor's language, that the site uses a single cookie to remember the chosen language, that WhatsApp messages are handled by WhatsApp, and where the site, photos and videos are hosted.
 
 ![Footer](documentation/footer.png)
+![Privacy & Cookie Notice modal](documentation/privacymodal.png)
 
 #### Divider
 
@@ -135,6 +137,8 @@ A scroll-to-top button appears once the user scrolls past the hero section, allo
 #### 404 page
 
 Any address that doesn't exist shows a branded 404 page with the message in both English and Serbian, and a link back to the home page in each language.
+
+![404 page](documentation/notfound.png)
 
 #### Admin panel
 
