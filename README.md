@@ -335,47 +335,70 @@ A GitHub Actions workflow runs on every push to `main` and every pull request. I
 
 This project is deployed using [Vercel](https://vercel.com), which supports Next.js natively with zero configuration.
 
-### Prerequisites
+### Requirements
 
-Before deploying, ensure you have the following:
-
+- [Node.js](https://nodejs.org/en) 20.9 or newer (the CI workflow uses Node 24). Check your version with `node -v`; if it is older or missing, install the current LTS version from the Node.js website, which includes npm.
 - A [GitHub](https://github.com) account with the project pushed to a repository.
 - A [Vercel](https://vercel.com) account (free tier is sufficient).
-- A [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) store set up for gallery image storage.
-- The following environment variables ready:
-  - `ADMIN_PASSWORD` — the password used to log in to the admin panel.
-  - `ADMIN_SECRET` — a secret token used to verify admin sessions.
-  - `BLOB_READ_WRITE_TOKEN` — provided by Vercel Blob.
+- A [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) store with **public** access, for the gallery photos.
 
-### Steps
+### Environment variables
+
+The site needs three environment variables. [`.env.example`](.env.example) lists them with instructions.
+
+| Variable | What it does | Where to get it |
+| --- | --- | --- |
+| `BLOB_READ_WRITE_TOKEN` | Lets the site list, upload, replace and delete gallery photos. | Vercel → **Storage** → your Blob store → **.env.local** tab. Connecting the store to the Vercel project adds it there automatically. |
+| `ADMIN_PASSWORD` | The password the salon owner types at `/admin/login`. | Choose a strong password. |
+| `ADMIN_SECRET` | Signs the admin login cookie so it cannot be forged. Must be at least 32 characters. | Generate one with the command below. |
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+- If a variable is missing, or `ADMIN_SECRET` is too short, the server prints a warning listing the problem when it starts. Admin login stays disabled until `ADMIN_PASSWORD` and `ADMIN_SECRET` are both set.
+- Changing `ADMIN_SECRET` logs out every admin session.
+- Never commit `.env.local`; it is already listed in `.gitignore`.
+
+### Running locally
+
+```bash
+git clone https://github.com/SasanTazayoni/mirjana-nail-salon.git
+cd mirjana-nail-salon
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+On Windows PowerShell, use `Copy-Item .env.example .env.local` instead of `cp`. Fill in the values in `.env.local` before running `npm run dev`, then open [http://localhost:3000](http://localhost:3000) for the English site, `/sr` for the Serbian site and `/admin/login` for the admin panel.
+
+> **Note:** with the live site's `BLOB_READ_WRITE_TOKEN`, the local admin panel edits the live gallery. To test uploads and deletes safely, create a second Blob store and use its token locally.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the development server. |
+| `npm run build` | Builds the site for production. |
+| `npm start` | Serves the production build. |
+| `npm test` | Runs the tests and re-runs them on every change. |
+| `npm run test:run` | Runs the tests once. |
+| `npm run coverage` | Runs the tests with a coverage report. |
+| `npm run lint` | Checks the code with ESLint. |
+| `npm run typecheck` | Checks the types with the TypeScript compiler. |
+
+### Deploying to Vercel
 
 1. Go to [vercel.com](https://vercel.com) and log in or create an account.
 2. Click **Add New** → **Project**.
 3. Select **Import Git Repository** and choose your GitHub repository.
 4. Vercel will automatically detect it as a Next.js project — no build configuration is needed.
-5. Under **Environment Variables**, add the following:
-   - `ADMIN_PASSWORD`
-   - `ADMIN_SECRET`
-   - `BLOB_READ_WRITE_TOKEN`
+5. Under **Environment Variables**, add `ADMIN_PASSWORD`, `ADMIN_SECRET` and `BLOB_READ_WRITE_TOKEN`, as described above. Make sure each one is enabled for both **Production** and **Preview**, so preview deployments of pull requests work too.
 6. Click **Deploy**.
 7. Once the build completes, Vercel will provide a live URL for the project.
-8. To set up a custom domain, go to the project dashboard → **Settings** → **Domains** and add your domain.
+8. To set up a custom domain, go to the project dashboard → **Settings** → **Domains** and add your domain. Then update `SITE_URL` in `src/constants/site.ts`, so the sitemap, search engine links and social media previews use the new address.
 
 ### Redeployment
 
-Any subsequent push to the `main` branch will trigger an automatic redeployment on Vercel.
-
-### Installing NPM
-
-- Go to the [Node.js official website](https://nodejs.org/en).
-- Download the LTS (Long Term Support) version for your operating system (Windows, macOS, or Linux).
-- Run the installer and follow the on-screen instructions.
-- Ensure the option “Add to PATH” is selected during installation.
-- Open a terminal (Command Prompt, PowerShell, or Terminal).
-- Check Node.js installation by running `node -v` – this should print the Node.js version.
-- Check npm installation by running `npm -v` – this should print the npm version.
-- (Optional) Update npm to the latest version by running `npm install -g npm@latest`.
-- You are now ready to use npm for installing packages and running scripts in your projects.
+Any subsequent push to the `main` branch will trigger an automatic redeployment on Vercel. Changes to environment variables only take effect after the next deployment.
 
 ## Credits
 
