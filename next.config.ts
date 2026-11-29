@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 import { securityHeaders } from "./src/lib/securityHeaders";
 
-const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }];
+const isDev = process.env.NODE_ENV === "development";
+const adminHeaders = [
+  ...securityHeaders(isDev, false),
+  { key: "Cache-Control", value: "no-store, max-age=0" },
+];
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
@@ -15,9 +19,9 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
-      { source: "/(.*)", headers: securityHeaders(process.env.NODE_ENV === "development") },
-      { source: "/admin/:path*", headers: noStore },
-      { source: "/sr/admin/:path*", headers: noStore },
+      { source: "/(.*)", headers: securityHeaders(isDev, true) },
+      { source: "/admin/:path*", headers: adminHeaders },
+      { source: "/sr/admin/:path*", headers: adminHeaders },
     ];
   },
   images: {
