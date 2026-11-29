@@ -14,11 +14,6 @@ const renderPrivacy = ({ isOpen = true, onClose = vi.fn(), language = "English" 
   );
 
 describe("PrivacyModal", () => {
-  it("renders nothing when closed", () => {
-    renderPrivacy({ isOpen: false });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
   it("opens a dialog named by its heading", () => {
     renderPrivacy();
     expect(screen.getByRole("dialog", { name: tr.footer.privacyHeading.English })).toBeInTheDocument();

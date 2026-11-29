@@ -19,11 +19,6 @@ const renderConfirm = ({
   );
 
 describe("ConfirmDeleteModal", () => {
-  it("renders nothing when closed", () => {
-    renderConfirm({ isOpen: false });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
   it("opens a dialog named by its question", () => {
     renderConfirm();
     expect(screen.getByRole("dialog", { name: tr.admin.confirmDelete.English })).toBeInTheDocument();

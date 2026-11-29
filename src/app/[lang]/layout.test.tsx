@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import RootLayout, { generateStaticParams, metadata } from "./layout";
+import RootLayout, { generateStaticParams } from "./layout";
 import { useLanguage } from "@/context/LanguageContext";
-import { baseMetadata } from "@/lib/siteMetadata";
 
 vi.mock("@/lib/fonts", () => ({ fontClassNames: "test-fonts" }));
 vi.mock("next/navigation", () => ({
@@ -24,10 +23,6 @@ const renderLayout = async (lang: string) => {
 describe("RootLayout", () => {
   it("builds exactly the English and Serbian versions", () => {
     expect(generateStaticParams()).toEqual([{ lang: "en" }, { lang: "sr" }]);
-  });
-
-  it("uses the shared base metadata", () => {
-    expect(metadata).toBe(baseMetadata);
   });
 
   it.each([

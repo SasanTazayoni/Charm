@@ -3,14 +3,13 @@ import { render } from "@testing-library/react";
 import Divider from "./Divider";
 
 describe("Divider", () => {
-  it("renders without crashing", () => {
+  it("draws a line on each side of the decorative icon", () => {
     const { container } = render(<Divider />);
-    expect(container.firstChild).toBeTruthy();
+    expect(container.querySelectorAll(".divider-line")).toHaveLength(2);
   });
 
-  it("renders the divider lines", () => {
+  it("hides the decorative icon from screen readers", () => {
     const { container } = render(<Divider />);
-    const lines = container.querySelectorAll(".divider-line");
-    expect(lines).toHaveLength(2);
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 });

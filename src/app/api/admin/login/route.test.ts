@@ -61,15 +61,11 @@ describe("POST /api/admin/login", () => {
   });
 
   describe("when the password is correct", () => {
-    it("returns 200", async () => {
-      const response = await POST(makeRequest({ password: "correct-password" }));
-      expect(response.status).toBe(200);
-    });
-
-    it("sets a signed session cookie with correct flags", async () => {
+    it("succeeds and sets a signed session cookie with correct flags", async () => {
       const response = await POST(makeRequest({ password: "correct-password" }));
       const cookie = response.cookies.get(ADMIN_COOKIE);
 
+      expect(response.status).toBe(200);
       expect(verifySessionToken(cookie?.value, TEST_ADMIN_SECRET)).toBe(true);
       expect(cookie?.httpOnly).toBe(true);
       expect(cookie?.sameSite).toBe("strict");

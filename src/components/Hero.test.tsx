@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, act } from "@testing-library/react";
+import { render, act, screen } from "@testing-library/react";
 import Hero from "./Hero";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { INSTAGRAM_URL, WHATSAPP_URL } from "@/constants/contact";
 
 vi.mock("@/components/Divider", () => ({
   default: () => <div className="divider" />,
@@ -21,11 +22,6 @@ describe("Hero", () => {
     vi.useRealTimers();
   });
 
-  it("renders without crashing", () => {
-    const { container } = render(<LanguageProvider><Hero /></LanguageProvider>);
-    expect(container.firstChild).toBeTruthy();
-  });
-
   it("renders 2 video elements", () => {
     const { container } = render(<LanguageProvider><Hero /></LanguageProvider>);
     expect(container.querySelectorAll("video")).toHaveLength(2);
@@ -43,10 +39,16 @@ describe("Hero", () => {
     expect((videos[1] as HTMLElement).style.opacity).toBe("0");
   });
 
-  it("renders social links", () => {
-    const { container } = render(<LanguageProvider><Hero /></LanguageProvider>);
-    const links = container.querySelectorAll("a");
-    expect(links.length).toBeGreaterThanOrEqual(2);
+  it("links to WhatsApp and Instagram in new tabs", () => {
+    render(<LanguageProvider><Hero /></LanguageProvider>);
+    const whatsapp = screen.getByRole("link", { name: "WhatsApp" });
+    const instagram = screen.getByRole("link", { name: "Instagram" });
+    expect(whatsapp).toHaveAttribute("href", WHATSAPP_URL);
+    expect(instagram).toHaveAttribute("href", INSTAGRAM_URL);
+    for (const link of [whatsapp, instagram]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
   });
 
   it("videos have loop attribute", () => {
@@ -89,15 +91,19 @@ describe("Hero", () => {
     expect((videos[0] as HTMLElement).style.opacity).toBe("1");
   });
 
-  it("unmounts without errors and clears display timer", () => {
+  it("clears its display timer when it unmounts", () => {
     const { unmount } = render(<LanguageProvider><Hero /></LanguageProvider>);
-    expect(() => unmount()).not.toThrow();
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("unmounts without errors mid-fade and clears fade timer", () => {
+  it("clears its fade timer when it unmounts mid-fade", () => {
     const { unmount } = render(<LanguageProvider><Hero /></LanguageProvider>);
     act(() => { vi.advanceTimersByTime(DISPLAY_DURATION - FADE_DURATION); });
-    expect(() => unmount()).not.toThrow();
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("handles play rejection without crashing", async () => {

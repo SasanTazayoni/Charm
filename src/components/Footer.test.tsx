@@ -1,30 +1,33 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { translations as tr } from "@/constants/translations";
+import userEvent from "@testing-library/user-event";
 import Footer from "./Footer";
-import { LanguageProvider } from "@/context/LanguageContext";
+import { LanguageProvider, type Language } from "@/context/LanguageContext";
+import { translations as tr } from "@/constants/translations";
 
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-  }: {
-    children: React.ReactNode;
-    href: string;
-  }) => <a href={href}>{children}</a>,
-}));
-
-vi.mock("@/components/modals/PrivacyModal", () => ({
-  default: () => null,
-}));
+const renderFooter = (language: Language = "English") =>
+  render(
+    <LanguageProvider language={language}>
+      <Footer />
+    </LanguageProvider>,
+  );
 
 describe("Footer", () => {
-  it("renders the privacy & cookie notice link", () => {
-    render(
-      <LanguageProvider>
-        <Footer />
-      </LanguageProvider>,
-    );
-    expect(screen.getByText(tr.footer.privacyLink.English)).toBeTruthy();
+  beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => callback(0));
+  });
+
+  it.each(["English", "Serbian"] as const)("shows the copyright notice in %s", (language) => {
+    renderFooter(language);
+    expect(screen.getByText(tr.footer.copyright[language])).toBeInTheDocument();
+  });
+
+  it("opens the privacy notice from its link", async () => {
+    renderFooter();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: tr.footer.privacyLink.English }));
+
+    expect(screen.getByRole("dialog", { name: tr.footer.privacyHeading.English })).toBeInTheDocument();
   });
 });

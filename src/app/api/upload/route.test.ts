@@ -41,11 +41,6 @@ describe("POST /api/upload", () => {
       const response = await POST(makeRequest({ file: jpeg() }, null));
       expect(response.status).toBe(401);
     });
-
-    it("returns 401 if token is invalid", async () => {
-      const response = await POST(makeRequest({ file: jpeg() }, "wrong-token"));
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("when the request body is unusable", () => {

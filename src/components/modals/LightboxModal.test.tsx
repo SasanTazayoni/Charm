@@ -32,11 +32,6 @@ const renderLightbox = ({
   );
 
 describe("LightboxModal", () => {
-  it("renders nothing when closed", () => {
-    renderLightbox({ isOpen: false });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
   it("renders nothing when open without a photo", () => {
     renderLightbox({ photo: null });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

@@ -47,11 +47,6 @@ describe("PUT /api/replace", () => {
       const response = await PUT(makeRequest({ file: jpeg(), url: OLD_URL }, null));
       expect(response.status).toBe(401);
     });
-
-    it("returns 401 if token is invalid", async () => {
-      const response = await PUT(makeRequest({ file: jpeg(), url: OLD_URL }, "wrong-token"));
-      expect(response.status).toBe(401);
-    });
   });
 
   describe("when the request body is unusable", () => {

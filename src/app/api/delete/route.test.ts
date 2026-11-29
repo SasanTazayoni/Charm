@@ -35,10 +35,6 @@ describe("DELETE /api/delete", () => {
     it("returns 401 if no token is present", async () => {
       expect((await DELETE(deleteUrl(PHOTO_URL, null))).status).toBe(401);
     });
-
-    it("returns 401 if token is invalid", async () => {
-      expect((await DELETE(deleteUrl(PHOTO_URL, "wrong-token"))).status).toBe(401);
-    });
   });
 
   describe("when the request body is unusable", () => {

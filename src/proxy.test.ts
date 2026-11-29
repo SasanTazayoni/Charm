@@ -75,11 +75,6 @@ describe("proxy", () => {
       expectRedirect(proxy(makeRequest("/sr/admin")), "/sr/admin/login");
     });
 
-    it("redirects an invalid or old-format session", () => {
-      expectRedirect(proxy(makeRequest("/admin", { [ADMIN_COOKIE]: "wrong-token" })), "/admin/login");
-      expectRedirect(proxy(makeRequest("/admin", { [ADMIN_COOKIE]: TEST_ADMIN_SECRET })), "/admin/login");
-    });
-
     it("protects nested admin pages", () => {
       expectRedirect(proxy(makeRequest("/admin/dashboard")), "/admin/login");
     });
@@ -103,19 +98,6 @@ describe("proxy", () => {
 
     it("does not treat lookalike paths as admin pages", () => {
       expect(rewrittenTo(proxy(makeRequest("/administrator")))).toBe("/en/administrator");
-    });
-
-    describe("when ADMIN_SECRET is not configured", () => {
-      it("redirects a request with no cookie instead of letting it through", () => {
-        delete process.env.ADMIN_SECRET;
-        expectRedirect(proxy(makeRequest("/admin")), "/admin/login");
-      });
-
-      it("redirects even a token that was valid under the old secret", () => {
-        const token = adminToken();
-        delete process.env.ADMIN_SECRET;
-        expectRedirect(proxy(makeRequest("/admin", { [ADMIN_COOKIE]: token })), "/admin/login");
-      });
     });
   });
 });

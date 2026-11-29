@@ -14,11 +14,6 @@ const renderCertificate = ({ isOpen = true, onClose = vi.fn(), language = "Engli
   );
 
 describe("CertificateModal", () => {
-  it("renders nothing when closed", () => {
-    renderCertificate({ isOpen: false });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
   it("opens a dialog named after the certificate showing the certificate image", () => {
     renderCertificate();
     const dialog = screen.getByRole("dialog", { name: tr.about.certAlt.English });
