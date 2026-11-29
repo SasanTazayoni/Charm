@@ -24,6 +24,10 @@ You can view the website [here](https://charm-nail-salon.vercel.app/).
 - As a user, I want to view pricing information so I know what to expect before reaching out.
 - As a user, I want to read about the nail technician's background and qualifications so I can feel confident in their expertise.
 
+**Contact & Booking**
+
+- As a user, I want a contact section so I can reach out directly.
+
 **Language**
 
 - As a Serbian-speaking user, I want to switch the site to Serbian so I can read it in my native language.
@@ -36,7 +40,7 @@ You can view the website [here](https://charm-nail-salon.vercel.app/).
 
 **Admin**
 
-- As the salon owner, I want to upload and delete gallery photos through a protected admin panel so I can keep the portfolio up to date without touching code.
+- As the salon owner, I want to upload, replace, and delete gallery photos through a protected admin panel so I can keep the portfolio up to date without touching code.
 
 ### Design
 
@@ -54,7 +58,7 @@ Cormorant Garamond is used for headings and Montserrat for body text. The pairin
 
 #### Wireframes
 
-The wireframe was designed for desktop only, as the mobile and tablet layouts follow predictable reflow patterns — the navbar collapses into a hamburger menu, the about section stacks into a single column, and the gallery shifts from three columns on tablet to two on mobile. These adaptations were straightforward enough to implement without dedicated wireframes. It can be viewed here:
+The wireframe was designed for desktop only, as the mobile and tablet layouts follow predictable reflow patterns — the navbar collapses into a hamburger menu, the about section stacks into a single column, and the gallery shifts from four columns on desktop to three on tablet, two on mobile and one on the smallest screens. These adaptations were straightforward enough to implement without dedicated wireframes. It can be viewed here:
 
 ![Charm wireframe](documentation/wireframe.png)
 
@@ -64,11 +68,11 @@ The wireframe does not fully correspond with the end product due to multiple cha
 
 ### Current features
 
-The website is fully responsive across all devices and supports both English and Serbian through a language toggle that persists across the session via a cookie. All interactive buttons feature a custom cascade hover animation that ripples outward from the cursor position.
+The website is fully responsive across all devices and available in English and Serbian. Each language has its own address — English at `/` and Serbian at `/sr` — so search engines can list both versions. The language toggle remembers the visitor's choice in a cookie, so returning visitors are taken straight to their preferred language. All interactive buttons feature a custom cascade hover animation that ripples outward from the cursor position.
 
 #### Navbar
 
-The navbar is fixed to the top of the page and uses an intersection observer to highlight the active section as the user scrolls. On desktop it displays navigation links inline; on mobile it collapses into a hamburger menu with a dropdown overlay.
+The navbar is fixed to the top of the page, with a translucent, blurred background so the content behind it stays visible. It uses an intersection observer to highlight the active section as the user scrolls. On desktop it displays navigation links inline; on mobile it collapses into a hamburger menu with a dropdown overlay, which closes with the Escape key or when keyboard focus moves away from it.
 
 ![Navbar](documentation/navbar.png)
 ![Navbar dropdown](documentation/navbardropdown.png)
@@ -76,7 +80,7 @@ The navbar is fixed to the top of the page and uses an intersection observer to 
 
 #### Hero
 
-A fullscreen video hero section plays looping clips of nail work, fading between them automatically. The language toggle is accessible directly from this section on the top right.
+A fullscreen hero section plays short clips of nail work, fading between them automatically. The clips are hosted on Cloudinary, which sends each browser the smallest format it supports, and a still frame is shown while the first clip loads. A pause button in the corner stops the videos, and visitors who have turned on reduced motion on their device see the hero paused from the start. The language toggle is accessible directly from this section on the top right.
 
 ![Hero](documentation/hero.png)
 ![Hero in Serbian](documentation/heroserbian.png)
@@ -90,13 +94,15 @@ The about section introduces Mirjana with a brief biography and a link that open
 
 #### Pricing
 
-The pricing section presents a responsive pricing card with a background image that adapts to screen size.
+The pricing section shows the price list as a designed card in the visitor's language. Phones get a taller version of the image so the prices stay readable, and each screen downloads only the image it needs. The same prices are also written into the page as text, so screen readers and search engines can read them.
+
+> When prices change, update both the pricing images in `public/` (`pricing.jpg`, `pricing-small.png` and their Serbian versions) and the `pricing.services` list in `src/constants/translations.ts`.
 
 ![Pricing](documentation/pricing.png)
 
 #### Gallery
 
-The gallery displays photos in a responsive grid fetched from Vercel Blob storage. Clicking a photo opens it in a fullscreen lightbox modal. At 324px and below the lightbox is disabled. An Instagram link is included beneath the grid.
+The gallery displays Mirjana's photos from Vercel Blob storage in a grid of four columns on desktop, three on tablets, two on phones and one on the smallest screens. The photo list is cached so the page loads quickly, and the cache is cleared whenever a photo is uploaded, replaced or deleted. Clicking a photo, or selecting it with the keyboard, opens it in a lightbox modal, where it is shown in a gold-framed square. At 324px and below the lightbox is disabled. An Instagram link is included beneath the grid.
 
 ![Gallery](documentation/gallery.png)
 ![Gallery modal](documentation/gallerymodal.png)
@@ -110,7 +116,7 @@ The contact section provides a WhatsApp link so visitors can reach Mirjana direc
 
 #### Footer
 
-A minimal footer displays the copyright notice and a link to the GitHub repository.
+A minimal footer displays the copyright notice and a Privacy & Cookie Notice link. The notice opens in a modal and explains, in the visitor's language, that the site uses a single cookie to remember the chosen language, that WhatsApp messages are handled by WhatsApp, and where the site, photos and videos are hosted.
 
 ![Footer](documentation/footer.png)
 
@@ -126,9 +132,18 @@ A scroll-to-top button appears once the user scrolls past the hero section, allo
 
 ![Scroll to top](documentation/arrowtotop.png)
 
+#### 404 page
+
+Any address that doesn't exist shows a branded 404 page with the message in both English and Serbian, and a link back to the home page in each language.
+
 #### Admin panel
 
-A password-protected admin panel at `/admin` allows the salon owner to manage the gallery without touching code. Photos can be uploaded, replaced, or deleted, with confirmation dialogs and clear status messages for success and error states. Duplicate file name detection prevents accidental overwrites.
+A password-protected admin panel at `/admin` (or `/sr/admin` in Serbian) allows the salon owner to manage the gallery without touching code. Photos can be uploaded, replaced, or deleted, with confirmation dialogs and clear status messages for success and error states.
+
+- JPEG, PNG and WebP photos are accepted. Large photos straight from a phone camera are shrunk in the browser to at most 2560px and saved as JPEG under 4 MB before uploading, so they upload quickly and stay within the storage limit.
+- Duplicate file name detection prevents accidental overwrites. Once a photo is deleted or replaced, its name can be used again.
+- The login page says exactly what went wrong: a wrong password, too many attempts, no internet connection or a server problem.
+- A login lasts seven days, after which the password is needed again.
 
 ![Admin login](documentation/admin.png)
 ![Admin panel](documentation/adminpanel.png)
@@ -138,6 +153,29 @@ A password-protected admin panel at `/admin` allows the salon owner to manage th
 ![Delete message](documentation/deletemessage.png)
 ![Error message for duplicates](documentation/duplicateerror.png)
 ![Error message for wrong file type](documentation/wrongfiletype.png)
+
+### Accessibility
+
+- Every pop-up — the certificate, the gallery lightbox, the privacy notice and the delete confirmation — is a native dialog. Keyboard focus moves into it, stays inside it while it is open, and returns to the button that opened it. The Escape key closes it.
+- The mobile menu works fully with the keyboard, and screen readers are told whether it is open or closed.
+- The navbar marks the section currently on screen for screen readers as well as visually.
+- Visitors who have turned on reduced motion get a paused hero, instant scrolling and no animations.
+- Text and buttons meet the WCAG AA colour contrast standard.
+- Every button label is translated, and each page declares its language, so screen readers pronounce Serbian text correctly.
+- The pricing image is backed by a text list of every service and price.
+
+### Search engines and sharing
+
+- Each language has its own page title, description and address, and search engines are told the two pages are translations of each other.
+- A sitemap and robots file list both language versions and keep the admin pages out of search results.
+- Links shared on social media and messaging apps show a preview with the site's title, description and image.
+- A web manifest and icons let visitors add the site to their phone's home screen.
+
+### Security
+
+- A successful admin login gives a signed cookie that cannot be forged or read by scripts on the page, and it expires after seven days.
+- Every upload, replace and delete request checks that login on the server before doing anything, and uploads are checked again for file type and size.
+- Security headers stop other sites showing the site inside a frame, limit where scripts, images, videos and fonts can load from, and turn off browser features the site doesn't use, such as the camera, microphone and location.
 
 ### Future features
 
