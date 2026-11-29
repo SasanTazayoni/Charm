@@ -189,24 +189,27 @@ A password-protected admin panel at `/admin` (or `/sr/admin` in Serbian) allows 
 - HTML5
 - CSS3
 - TypeScript
-- React
 
 ### Frameworks, libraries and programs used
 
-- [Next.js](https://nextjs.org/) used as the React framework for server-side rendering and routing.
-- [Tailwind CSS](https://tailwindcss.com/) used for utility-first styling.
-- [Vitest](https://vitest.dev/) used for unit testing.
-- [Cloudinary](https://cloudinary.com/) used to host and serve gallery videos.
-- [Vercel](https://vercel.com/) used to deploy the website and host gallery images via Vercel Blob storage.
+- [Next.js](https://nextjs.org/) used as the React framework for server-side rendering, routing, caching and image optimisation.
+- [React](https://react.dev/) used to build the interface, with the [React Compiler](https://react.dev/learn/react-compiler) optimising components automatically.
+- [Tailwind CSS](https://tailwindcss.com/) used only for its base style reset; all styling is written in custom CSS.
+- [next/font](https://nextjs.org/docs/app/getting-started/fonts) used to load the [Google Fonts](https://fonts.google.com/) Cormorant Garamond and Montserrat, which are served from the site itself rather than from Google.
+- [Vercel](https://vercel.com/) used to deploy and host the website.
 - [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) used to store and serve gallery photos.
-- [Axios](https://axios-http.com/) used for HTTP requests to the photos API.
+- [Cloudinary](https://cloudinary.com/) used to host and serve the hero videos.
+- [cookies-next](https://github.com/andreizanik/cookies-next) used to save the visitor's language choice in a cookie.
 - [Lucide React](https://lucide.dev/) used for icons.
 - [React Icons](https://react-icons.github.io/react-icons/) used for icons.
-- [Coolors](https://coolors.co/) used to display the colour palette used on the website.
-- [Google Fonts](https://fonts.google.com/) used to import fonts.
-- [Github](https://github.com/) used to host the repository and manage version control.
+- [Vitest](https://vitest.dev/) used for unit testing.
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) used to test components the way a visitor uses them.
+- [ESLint](https://eslint.org/) used to check the code for errors and style issues.
+- [GitHub Actions](https://github.com/features/actions) used to run the linter, type check, tests and a dependency security audit on every push to `main` and every pull request.
+- [GitHub](https://github.com/) used to host the repository and manage version control.
 - [VSCode](https://code.visualstudio.com/) used as the code editor/IDE to develop the project.
 - [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview/) used for performance review.
+- [Coolors](https://coolors.co/) used to display the colour palette used on the website.
 - [AmIResponsive](https://fireship.dev/amiresponsive) used to display website on the most common devices.
 - [Remove.bg](https://www.remove.bg/) used to remove backgrounds from images.
 - [Canva](https://www.canva.com/) used to create the logo.
