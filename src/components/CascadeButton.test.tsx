@@ -248,4 +248,66 @@ describe("CascadeButton", () => {
       expect(container.querySelector(".squares-container")).toBeNull();
     });
   });
+
+  describe("when the button has no size yet, as in a pop-up that opens after its buttons are created", () => {
+    let resized: () => void;
+    const disconnect = vi.fn();
+
+    const setSize = (width: number, height: number) => {
+      Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => width });
+      Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => height });
+    };
+
+    beforeEach(() => {
+      disconnect.mockClear();
+      setSize(0, 0);
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            resized = callback;
+          }
+          observe() {}
+          disconnect = disconnect;
+        },
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      setSize(0, 0);
+    });
+
+    it("adds the squares once the button gets a size", () => {
+      const { container } = render(<CascadeButton variant="gold">Delete</CascadeButton>);
+      expect(container.querySelector(".cascade-square")).toBeNull();
+
+      setSize(100, 30);
+      act(() => resized());
+
+      expect(container.querySelectorAll(".cascade-square")).toHaveLength(120);
+      expect(disconnect).toHaveBeenCalled();
+    });
+
+    it("keeps waiting while the button still has no size", () => {
+      const { container } = render(<CascadeButton variant="gold">Delete</CascadeButton>);
+      act(() => resized());
+      expect(container.querySelector(".cascade-square")).toBeNull();
+      expect(disconnect).not.toHaveBeenCalled();
+    });
+
+    it("stops waiting if the button is removed before it gets a size", () => {
+      const { unmount } = render(<CascadeButton variant="gold">Delete</CascadeButton>);
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
+
+    it("removes the squares it added late when the button is removed", () => {
+      const { container, unmount } = render(<CascadeButton variant="gold">Delete</CascadeButton>);
+      setSize(100, 30);
+      act(() => resized());
+      unmount();
+      expect(container.querySelector(".squares-container")).toBeNull();
+    });
+  });
 });
