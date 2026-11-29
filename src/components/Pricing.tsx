@@ -1,28 +1,27 @@
 "use client";
 
-import Image from "next/image";
-import { useSyncExternalStore } from "react";
+import { getImageProps } from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 
-const SMALL_BREAKPOINT = "(max-width: 428px)";
-
-function subscribeToBreakpoint(onChange: () => void) {
-  const mediaQuery = window.matchMedia(SMALL_BREAKPOINT);
-  mediaQuery.addEventListener("change", onChange);
-  return () => mediaQuery.removeEventListener("change", onChange);
-}
-
-const isSmallScreen = () => window.matchMedia(SMALL_BREAKPOINT).matches;
-const isSmallScreenOnServer = () => false;
+const PHONE_LAYOUT = "(max-width: 428px)";
+const CURRENCY = "KM";
 
 export default function Pricing() {
   const { language } = useLanguage();
-  const isSmall = useSyncExternalStore(subscribeToBreakpoint, isSmallScreen, isSmallScreenOnServer);
 
-  const pricingImageSrc = isSmall
-    ? tr.pricing.imageSrcSmall[language]
-    : tr.pricing.imageSrcLarge[language];
+  const { props: phone } = getImageProps({
+    src: tr.pricing.imageSrcSmall[language],
+    alt: "",
+    width: 428,
+    height: 620,
+  });
+  const { props: image } = getImageProps({
+    src: tr.pricing.imageSrcLarge[language],
+    alt: "",
+    width: 480,
+    height: 600,
+  });
 
   return (
     <section id="pricing" className="pricing-section">
@@ -31,14 +30,22 @@ export default function Pricing() {
         <h2 className="section-heading pricing-heading">{tr.pricing.heading[language]}</h2>
       </div>
 
-      <div className={`pricing-card ${isSmall ? "pricing-card-small" : ""}`}>
-        <Image
-          src={pricingImageSrc}
-          alt={tr.pricing.imageAlt[language]}
-          width={480}
-          height={600}
-          className="pricing-image"
-        />
+      <div className="pricing-card">
+        <picture className="pricing-picture">
+          <source media={PHONE_LAYOUT} srcSet={phone.srcSet} width={phone.width} height={phone.height} />
+          <img {...image} alt="" className="pricing-image" />
+        </picture>
+      </div>
+
+      <div className="visually-hidden">
+        <h3>{tr.pricing.category[language]}</h3>
+        <ul>
+          {tr.pricing.services.map(({ name, price }) => (
+            <li key={name.English}>
+              {name[language]}: {price} {CURRENCY}
+            </li>
+          ))}
+        </ul>
       </div>
 
     </section>

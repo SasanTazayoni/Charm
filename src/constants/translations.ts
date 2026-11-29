@@ -60,7 +60,15 @@ export const translations = {
 
   pricing: {
     heading:  createTranslation("Pricing", "Cjenovnik"),
-    imageAlt: createTranslation("Charm Price List", "Charm Cjenovnik"),
+    category: createTranslation("Manicure", "Manikir"),
+    services: [
+      { name: createTranslation("Gel polish", "Trajni lak"), price: 15 },
+      { name: createTranslation("Rubber base on natural nails", "Ojačavanje noktiju rubber bazom"), price: 20 },
+      { name: createTranslation("Gel on natural nails", "Ojačavanje noktiju gelom"), price: 25 },
+      { name: createTranslation("Nail extensions", "Izlivanje noktiju"), price: 35 },
+      { name: createTranslation("Fill-ins", "Korekcija"), price: 25 },
+      { name: createTranslation("Nail art", "Nail art"), price: 5 },
+    ],
     imageSrcLarge: createTranslation("/pricing.jpg",       "/pricing-serbian.jpg"),
     imageSrcSmall: createTranslation("/pricing-small.png", "/pricing-serbian-small.png"),
   },
