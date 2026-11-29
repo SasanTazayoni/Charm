@@ -227,13 +227,19 @@ Re-validating after the redesign caught two real errors, which were fixed: each 
 
 #### W3C CSS Validator
 
-The stylesheet was validated using the [W3C CSS Validator (Jigsaw)](https://jigsaw.w3.org/css-validator/). All warnings returned were informational only:
+The stylesheet (`src/app/globals.css`) was validated using the [W3C CSS Validator (Jigsaw)](https://jigsaw.w3.org/css-validator/). It reports one error, which comes from a gap in the validator rather than a problem with the CSS:
+
+- **Unrecognized at-rule `@property`** — `@property --gradient-angle` registers the angle that animates the spinning gold border around gallery photos. `@property` has been supported in every major browser since 2024, but the validator does not recognise it yet.
+
+All warnings returned were informational only:
 
 - **CSS variables not statically checked** — the validator cannot evaluate `var(--brand-pink)` etc. at parse time as they are resolved at runtime. This is a known validator limitation.
+- **No generic font family as a last alternative** — the fonts come from CSS variables set by `next/font`, which the validator cannot read, so it does not see the `serif` and `sans-serif` fallbacks at the end of each `font-family`.
 - **`pointer-events: auto` not defined by specification** — while technically not in the spec, this value is universally supported across all browsers and functions as the standard reset value.
+- **Vendor extensions** — `-webkit-font-smoothing` and `-moz-osx-font-smoothing` give smoother text on macOS, and `-webkit-backdrop-filter` is needed for the navbar's blurred background in Safari.
+- **Colour set without a background colour, or the reverse** — a general reminder to check that text stays readable. Every page sits on the site's dark green background, and text colour contrast was checked separately against WCAG AA.
+- **Redefinition of properties** — every one of these is a media query deliberately overriding a desktop value, such as padding, font size or grid columns, on smaller screens.
 - **Imported style sheets not checked** — refers to `@import "tailwindcss"`, which the validator cannot fetch and check at validation time.
-
-No errors were found.
 
 #### ESLint / TypeScript
 
@@ -315,11 +321,11 @@ npm test           # run the tests and re-run them on every change
 npm run coverage   # run the tests with a coverage report
 ```
 
+![Unit tests for the application](documentation/unittests.png)
+
 ### Continuous integration
 
 A GitHub Actions workflow runs on every push to `main` and every pull request. It runs the linter, the type check, the tests and an `npm audit` of the production dependencies as four separate checks, so a failure shows exactly what broke.
-
-![Unit tests for the application](documentation/unittests.png)
 
 ### Bugs
 

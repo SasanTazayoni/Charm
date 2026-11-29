@@ -41,7 +41,7 @@ body {
 }
 
 .section-heading {
-  font-family: var(--font-heading);
+  font-family: var(--font-heading), serif;
   font-size: 2.5rem;
   font-weight: 300;
   color: var(--brand-pink);
@@ -1134,7 +1134,7 @@ body {
 
 .privacy-modal-heading {
   text-align: center;
-  font-family: var(--font-heading);
+  font-family: var(--font-heading), serif;
   font-size: 1.4rem;
   font-weight: 300;
   color: var(--brand-pink);
@@ -1460,7 +1460,7 @@ body {
 }
 
 .not-found-code {
-  font-family: var(--font-heading);
+  font-family: var(--font-heading), serif;
   font-size: 8rem;
   font-weight: 300;
   color: var(--brand-gold);
@@ -1471,7 +1471,7 @@ body {
 }
 
 .not-found-heading {
-  font-family: var(--font-heading);
+  font-family: var(--font-heading), serif;
   font-size: 2rem;
   font-weight: 300;
   color: var(--brand-pink);
