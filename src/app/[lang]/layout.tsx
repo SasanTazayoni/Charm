@@ -65,7 +65,7 @@ export default async function RootLayout({ children, params }: Props) {
         />
       </head>
       <body
-        className={`${fontClassNames} antialiased`}
+        className={fontClassNames}
       >
         <LanguageProvider language={language}>{children}</LanguageProvider>
       </body>

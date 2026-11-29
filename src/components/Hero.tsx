@@ -60,7 +60,7 @@ export default function Hero() {
   }, [activeIndex, paused]);
 
   return (
-    <div className="relative h-screen w-full overflow-hidden">
+    <div className="hero">
       {VIDEOS.map((videoSrc, videoIndex) => (
         <video
           key={videoSrc}
@@ -78,25 +78,25 @@ export default function Hero() {
             transition: `opacity ${FADE_DURATION}ms ease-in-out`,
           }}
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="hero-video"
         />
       ))}
 
-      <div className="hero-overlay absolute inset-0 flex items-center justify-center">
-        <div className="text-center px-6 text-brand-pink">
-          <p className="text-lg sm:text-xl md:text-2xl font-semibold tracking-[0.3em] uppercase mb-2">
+      <div className="hero-overlay">
+        <div className="hero-content">
+          <p className="hero-subtitle">
             {tr.hero.subtitle[language]}
           </p>
-          <h1 className="text-[48px] sm:text-[60px] md:text-7xl font-bold tracking-wide mb-2">
+          <h1 className="hero-title">
             Charm
           </h1>
-          <p className="text-xl sm:text-2xl md:text-3xl font-light tracking-widest mb-8">
+          <p className="hero-owner">
             {OWNER_NAME}
           </p>
-          <div className="mb-5 md:mb-8">
+          <div className="hero-divider">
             <Divider />
           </div>
-          <div className="hero-social-icons flex items-center justify-center gap-6 md:gap-8">
+          <div className="hero-social-icons">
             <a
               href={WHATSAPP_URL}
               target="_blank"

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function GlobalNotFound() {
   return (
     <html lang={HTML_LANG.English}>
-      <body className={`${fontClassNames} antialiased`}>
+      <body className={fontClassNames}>
         <LanguageProvider language="English">
           <main className="not-found-page">
             <div className="not-found-body">

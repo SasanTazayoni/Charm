@@ -116,7 +116,7 @@ export default function Navbar() {
   return (
     <>
       <nav
-        className="navbar bg-brand-green/70 backdrop-blur-sm"
+        className="navbar"
         aria-label={tr.navbar.mainNavigation[language]}
         onBlur={closeWhenFocusLeaves}
       >

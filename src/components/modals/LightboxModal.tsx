@@ -32,7 +32,7 @@ export default function LightboxModal({ isOpen, isVisible, onClose, photo, alt }
       {photo && (
         <div className="lightbox-modal">
           <button className="lightbox-close" onClick={onClose} aria-label={tr.gallery.closeLabel[language]}>
-            <IoClose size={32} className="text-brand-gold" aria-hidden="true" />
+            <IoClose size={32} aria-hidden="true" />
           </button>
           <Image
             src={photo.url}
