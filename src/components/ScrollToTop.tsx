@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type TransitionEvent } from "react";
 import { FaArrowUp } from "react-icons/fa";
+import { useLanguage } from "@/context/LanguageContext";
+import { translations as tr } from "@/constants/translations";
 
 export default function ScrollToTop() {
+  const { language } = useLanguage();
   const [visible, setVisible] = useState(false);
   const [pulsing, setPulsing] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -21,19 +23,14 @@ export default function ScrollToTop() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    const btn = buttonRef.current!;
-    const onTransitionEnd = (e: TransitionEvent) => {
-      if (e.propertyName === "opacity" && visible) setPulsing(true);
-    };
-    btn.addEventListener("transitionend", onTransitionEnd);
-    return () => btn.removeEventListener("transitionend", onTransitionEnd);
-  }, [visible]);
+  const startPulsingOnceShown = (event: TransitionEvent<HTMLButtonElement>) => {
+    if (event.propertyName === "opacity" && visible) setPulsing(true);
+  };
 
   return (
     <button
-      ref={buttonRef}
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      onTransitionEnd={startPulsingOnceShown}
       className={[
           "scroll-to-top",
           visible && "scroll-to-top-visible",
@@ -41,10 +38,10 @@ export default function ScrollToTop() {
         ]
           .filter(Boolean)
           .join(" ")}
-      aria-label="Scroll to top"
-      aria-hidden={!visible}
+      aria-label={tr.scrollToTop.label[language]}
+      inert={!visible}
     >
-      <FaArrowUp size={20} />
+      <FaArrowUp size={20} aria-hidden="true" />
     </button>
   );
 }

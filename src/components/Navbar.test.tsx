@@ -1,174 +1,245 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import Navbar, { MOBILE_NAV_QUERY } from "./Navbar";
+import { LanguageProvider, type Language } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
-import Navbar from "./Navbar";
-import { LanguageProvider } from "@/context/LanguageContext";
 
 vi.mock("next/image", () => ({
   default: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
-
 vi.mock("next/link", () => ({
-  default: ({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) => (
-    <a href={href} className={className}>{children}</a>
+  default: ({ children, href, ...props }: { children: ReactNode; href: string }) => (
+    <a href={href} {...props}>{children}</a>
   ),
 }));
 
-vi.mock("react-dom", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("react-dom")>();
-  return { ...actual, createPortal: (node: React.ReactNode) => node };
-});
+let intersectionCallback: IntersectionObserverCallback | null = null;
+let observe: ReturnType<typeof vi.fn>;
+let mobileNavMatches = true;
+let mediaListener: (() => void) | undefined;
+
+const renderNavbar = (language: Language = "English") =>
+  render(
+    <LanguageProvider language={language}>
+      <Navbar />
+      <button>Outside the navbar</button>
+    </LanguageProvider>,
+  );
+
+const menuButton = () => document.querySelector(".navbar-hamburger") as HTMLButtonElement;
+const mobileMenu = () => document.getElementById("mobile-menu");
+const openMenu = () => userEvent.click(screen.getByRole("button", { name: tr.navbar.openMenu.English }));
+const intersect = (id: string, isIntersecting: boolean) =>
+  act(() => {
+    intersectionCallback?.(
+      [{ isIntersecting, target: { id } }] as unknown as IntersectionObserverEntry[],
+      {} as IntersectionObserver,
+    );
+  });
 
 describe("Navbar", () => {
-  let intersectionCallback: IntersectionObserverCallback | null = null;
-  let mockObserver: { observe: ReturnType<typeof vi.fn> } | null = null;
-
   beforeEach(() => {
     intersectionCallback = null;
-    mockObserver = null;
-    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => cb(0));
-    class MockIntersectionObserver {
-      observe = vi.fn();
+    mobileNavMatches = true;
+    mediaListener = undefined;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => callback(0));
+    observe = vi.fn();
+    window.IntersectionObserver = class {
+      observe = observe;
       disconnect = vi.fn();
       constructor(callback: IntersectionObserverCallback) {
         intersectionCallback = callback;
-        mockObserver = this as unknown as { observe: ReturnType<typeof vi.fn> };
       }
-    }
-    window.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
+    } as unknown as typeof IntersectionObserver;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      get matches() {
+        return query === MOBILE_NAV_QUERY && mobileNavMatches;
+      },
+      media: query,
+      addEventListener: (_event: string, listener: () => void) => {
+        mediaListener = listener;
+      },
+      removeEventListener: vi.fn(),
+    }));
   });
 
-  it("renders all nav links", () => {
-    render(<LanguageProvider><Navbar /></LanguageProvider>);
-    expect(screen.getByText(tr.navbar.about.English)).toBeTruthy();
-    expect(screen.getByText(tr.navbar.pricing.English)).toBeTruthy();
-    expect(screen.getByText(tr.navbar.gallery.English)).toBeTruthy();
-    expect(screen.getByText(tr.navbar.contact.English)).toBeTruthy();
-  });
-
-  it("renders the hamburger menu button", () => {
-    render(<LanguageProvider><Navbar /></LanguageProvider>);
-    expect(screen.getByRole("button", { name: /toggle menu/i })).toBeTruthy();
-  });
-
-  it("opens mobile menu when hamburger is clicked", () => {
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-    fireEvent.click(screen.getByRole("button", { name: /toggle menu/i }));
-    expect(container.querySelector(".navbar-mobile-menu")).toBeTruthy();
-  });
-
-  it("clears active section when scrollY is below 100", () => {
-    render(<LanguageProvider><Navbar /></LanguageProvider>);
-    Object.defineProperty(window, "scrollY", { value: 50, writable: true, configurable: true });
-    fireEvent.scroll(window);
-    expect(document.querySelectorAll(".nav-link-active")).toHaveLength(0);
-  });
-
-  it("sets active section when a nav section intersects", async () => {
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-    await waitFor(() => expect(intersectionCallback).not.toBeNull());
-    act(() => {
-      intersectionCallback?.([{ isIntersecting: true, target: { id: "about" } }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver);
-    });
-    expect(container.querySelector(".nav-link-active")?.getAttribute("href")).toBe("#about");
-  });
-
-  it("clears active section when intersecting section leaves viewport", async () => {
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-    await waitFor(() => expect(intersectionCallback).not.toBeNull());
-    act(() => {
-      intersectionCallback?.([{ isIntersecting: true, target: { id: "about" } }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver);
-    });
-    act(() => {
-      intersectionCallback?.([{ isIntersecting: false, target: { id: "about" } }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver);
-    });
-    expect(container.querySelector(".nav-link-active")).toBeNull();
-  });
-
-  it("closes mobile menu on resize above 768px", () => {
-    vi.useFakeTimers();
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-    fireEvent.click(screen.getByRole("button", { name: /toggle menu/i }));
-    expect(container.querySelector(".navbar-mobile-menu")).toBeTruthy();
-
-    Object.defineProperty(window, "innerWidth", { value: 1024, writable: true, configurable: true });
-    fireEvent.resize(window);
-    act(() => { vi.advanceTimersByTime(300); });
-    expect(container.querySelector(".navbar-mobile-menu")).toBeNull();
-    vi.useRealTimers();
-  });
-
-  it("does not close mobile menu when resized below 768px", () => {
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-    fireEvent.click(screen.getByRole("button", { name: /toggle menu/i }));
-    expect(container.querySelector(".navbar-mobile-menu")).toBeTruthy();
-
-    Object.defineProperty(window, "innerWidth", { value: 600, writable: true, configurable: true });
-    fireEvent.resize(window);
-    expect(container.querySelector(".navbar-mobile-menu")).toBeTruthy();
-  });
-
-  it("does nothing when scrollY is above 100", () => {
-    render(<LanguageProvider><Navbar /></LanguageProvider>);
-    Object.defineProperty(window, "scrollY", { value: 200, writable: true, configurable: true });
-    fireEvent.scroll(window);
-    expect(document.querySelectorAll(".nav-link-active")).toHaveLength(0);
-  });
-
-  it("keeps active section when a different section leaves viewport", async () => {
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-    await waitFor(() => expect(intersectionCallback).not.toBeNull());
-
-    act(() => {
-      intersectionCallback?.([{ isIntersecting: true, target: { id: "about" } }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver);
-    });
-    expect(container.querySelector(".nav-link-active")?.getAttribute("href")).toBe("#about");
-
-    act(() => {
-      intersectionCallback?.([{ isIntersecting: false, target: { id: "pricing" } }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver);
-    });
-    expect(container.querySelector(".nav-link-active")?.getAttribute("href")).toBe("#about");
-  });
-
-  it("observes sections that exist in the DOM", async () => {
-    const sectionIds = ["about", "pricing", "gallery", "contact"];
-    sectionIds.forEach((id) => {
-      const el = document.createElement("section");
-      el.id = id;
-      document.body.appendChild(el);
+  describe("links", () => {
+    it.each(["English", "Serbian"] as const)("shows the section links in %s", (language) => {
+      renderNavbar(language);
+      const nav = screen.getByRole("navigation", { name: tr.navbar.mainNavigation[language] });
+      const labels = within(nav).getAllByRole("link").map((link) => link.textContent);
+      expect(labels).toEqual([
+        tr.navbar.about[language],
+        tr.navbar.pricing[language],
+        tr.navbar.gallery[language],
+        tr.navbar.contact[language],
+      ]);
     });
 
-    render(<LanguageProvider><Navbar /></LanguageProvider>);
-    await waitFor(() => expect(intersectionCallback).not.toBeNull());
-    expect(mockObserver?.observe).toHaveBeenCalledTimes(4);
-
-    sectionIds.forEach((id) => document.getElementById(id)?.remove());
+    it("links to the matching sections of the page", () => {
+      renderNavbar();
+      expect(screen.getByRole("link", { name: tr.navbar.gallery.English })).toHaveAttribute("href", "#gallery");
+    });
   });
 
-  it("closes mobile menu when hamburger is clicked while open", () => {
-    vi.useFakeTimers();
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-
-    fireEvent.click(screen.getByRole("button", { name: /toggle menu/i }));
-    expect(container.querySelector(".navbar-mobile-menu")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: /toggle menu/i }));
-    act(() => { vi.advanceTimersByTime(300); });
-    expect(container.querySelector(".navbar-mobile-menu")).toBeNull();
-    vi.useRealTimers();
-  });
-
-  it("applies active class to mobile menu link matching active section", async () => {
-    const { container } = render(<LanguageProvider><Navbar /></LanguageProvider>);
-    await waitFor(() => expect(intersectionCallback).not.toBeNull());
-
-    act(() => {
-      intersectionCallback?.([{ isIntersecting: true, target: { id: "about" } }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver);
+  describe("mobile menu", () => {
+    it.each(["English", "Serbian"] as const)("has a %s menu button that says the menu is closed", (language) => {
+      renderNavbar(language);
+      const button = screen.getByRole("button", { name: tr.navbar.openMenu[language] });
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      expect(button).toHaveAttribute("aria-controls", "mobile-menu");
+      expect(mobileMenu()).toBeNull();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /toggle menu/i }));
+    it("opens, and the button announces that it is open", async () => {
+      renderNavbar();
+      await openMenu();
 
-    const mobileMenu = container.querySelector(".navbar-mobile-menu");
-    expect(mobileMenu?.querySelector(".nav-link-active")?.getAttribute("href")).toBe("#about");
+      const button = screen.getByRole("button", { name: tr.navbar.closeMenu.English });
+      expect(button).toHaveAttribute("aria-expanded", "true");
+      expect(within(mobileMenu()!).getAllByRole("link")).toHaveLength(4);
+    });
+
+    it("closes when the button is clicked again", async () => {
+      renderNavbar();
+      await openMenu();
+      await userEvent.click(screen.getByRole("button", { name: tr.navbar.closeMenu.English }));
+
+      await waitFor(() => expect(mobileMenu()).toBeNull());
+      expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("closes on Escape and puts focus back on the menu button", async () => {
+      renderNavbar();
+      await openMenu();
+      within(mobileMenu()!).getAllByRole("link")[1].focus();
+
+      await userEvent.keyboard("{Escape}");
+
+      await waitFor(() => expect(mobileMenu()).toBeNull());
+      expect(menuButton()).toHaveFocus();
+    });
+
+    it("closes when focus leaves the navigation", async () => {
+      renderNavbar();
+      await openMenu();
+      within(mobileMenu()!).getAllByRole("link")[3].focus();
+
+      await userEvent.tab();
+
+      expect(screen.getByRole("button", { name: "Outside the navbar" })).toHaveFocus();
+      await waitFor(() => expect(mobileMenu()).toBeNull());
+    });
+
+    it("stays open while focus moves between its own links", async () => {
+      renderNavbar();
+      await openMenu();
+      within(mobileMenu()!).getAllByRole("link")[0].focus();
+
+      await userEvent.tab();
+
+      expect(within(mobileMenu()!).getAllByRole("link")[1]).toHaveFocus();
+      expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("closes after a link is chosen", async () => {
+      renderNavbar();
+      await openMenu();
+      await userEvent.click(within(mobileMenu()!).getByRole("link", { name: tr.navbar.contact.English }));
+      await waitFor(() => expect(mobileMenu()).toBeNull());
+    });
+
+    it("closes when the backdrop is clicked", async () => {
+      renderNavbar();
+      await openMenu();
+      fireEvent.click(document.querySelector(".navbar-mobile-backdrop")!);
+      await waitFor(() => expect(mobileMenu()).toBeNull());
+    });
+
+    it("closes when the window grows to desktop width", async () => {
+      renderNavbar();
+      await openMenu();
+
+      mobileNavMatches = false;
+      act(() => mediaListener?.());
+
+      await waitFor(() => expect(mobileMenu()).toBeNull());
+    });
+
+    it("stays open when the window changes size but is still mobile", async () => {
+      renderNavbar();
+      await openMenu();
+
+      act(() => mediaListener?.());
+
+      expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("only listens for screen-size changes while it is open", () => {
+      renderNavbar();
+      expect(mediaListener).toBeUndefined();
+    });
+  });
+
+  describe("highlighting the current section", () => {
+    it("watches each section the navbar links to", async () => {
+      const sections = ["about", "pricing", "gallery", "contact"].map((id) => {
+        const section = document.createElement("section");
+        section.id = id;
+        document.body.appendChild(section);
+        return section;
+      });
+
+      renderNavbar();
+      await waitFor(() => expect(intersectionCallback).not.toBeNull());
+      expect(observe).toHaveBeenCalledTimes(4);
+
+      sections.forEach((section) => section.remove());
+    });
+
+    it("marks the link for the section in view, in both menus", async () => {
+      renderNavbar();
+      await openMenu();
+      intersect("gallery", true);
+
+      const current = screen.getAllByRole("link", { current: "location" });
+      expect(current).toHaveLength(2);
+      current.forEach((link) => {
+        expect(link).toHaveAttribute("href", "#gallery");
+        expect(link).toHaveClass("nav-link-active");
+      });
+    });
+
+    it("clears the mark when that section leaves the view", () => {
+      renderNavbar();
+      intersect("about", true);
+      intersect("about", false);
+      expect(screen.queryAllByRole("link", { current: "location" })).toHaveLength(0);
+    });
+
+    it("keeps the mark when a different section leaves the view", () => {
+      renderNavbar();
+      intersect("about", true);
+      intersect("pricing", false);
+      expect(screen.getByRole("link", { current: "location" })).toHaveAttribute("href", "#about");
+    });
+
+    it("clears the mark near the top of the page", () => {
+      renderNavbar();
+      intersect("about", true);
+      Object.defineProperty(window, "scrollY", { value: 50, writable: true, configurable: true });
+      fireEvent.scroll(window);
+      expect(screen.queryAllByRole("link", { current: "location" })).toHaveLength(0);
+    });
+
+    it("keeps the mark further down the page", () => {
+      renderNavbar();
+      intersect("about", true);
+      Object.defineProperty(window, "scrollY", { value: 200, writable: true, configurable: true });
+      fireEvent.scroll(window);
+      expect(screen.getByRole("link", { current: "location" })).toHaveAttribute("href", "#about");
+    });
   });
 });

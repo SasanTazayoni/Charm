@@ -24,6 +24,13 @@ export const translations = {
     pricing: createTranslation("Pricing", "Cjenovnik"),
     gallery: createTranslation("Gallery", "Galerija"),
     contact: createTranslation("Contact", "Kontakt"),
+    mainNavigation: createTranslation("Main navigation", "Glavna navigacija"),
+    openMenu: createTranslation("Open menu", "Otvori meni"),
+    closeMenu: createTranslation("Close menu", "Zatvori meni"),
+  },
+
+  scrollToTop: {
+    label: createTranslation("Scroll to top", "Nazad na vrh"),
   },
 
   hero: {
