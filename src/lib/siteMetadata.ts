@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { translations as tr } from "@/constants/translations";
+import { OWNER_NAME, SITE_NAME, SITE_URL } from "@/constants/site";
 import {
   DEFAULT_LANGUAGE,
   LANGUAGES,
@@ -17,8 +18,8 @@ const OPEN_GRAPH_IMAGE = {
 };
 
 export const baseMetadata: Metadata = {
-  metadataBase: new URL("https://charm-nail-salon.vercel.app"),
-  title: "Charm",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
   keywords: [
     "Charm",
     "Charm by Mirjana",
@@ -48,17 +49,17 @@ export const baseMetadata: Metadata = {
     "gel nokti",
     "uljepšavanje nokti",
   ],
-  authors: [{ name: "Mirjana Vuković Đorđić" }],
-  creator: "Mirjana Vuković Đorđić",
+  authors: [{ name: OWNER_NAME }],
+  creator: OWNER_NAME,
   openGraph: {
     type: "website",
-    siteName: "Charm",
+    siteName: SITE_NAME,
     images: [OPEN_GRAPH_IMAGE],
   },
 };
 
 export function homeMetadata(language: Language): Metadata {
-  const title = `Charm | ${tr.hero.subtitle[language]}`;
+  const title = tr.meta.title[language];
   const description = tr.meta.description[language];
   const url = localizedPath(language, "/");
 
@@ -79,7 +80,7 @@ export function homeMetadata(language: Language): Metadata {
       description,
       url,
       type: "website",
-      siteName: "Charm",
+      siteName: SITE_NAME,
       locale: OPEN_GRAPH_LOCALE[language],
       alternateLocale: LANGUAGES.filter((other) => other !== language).map((other) => OPEN_GRAPH_LOCALE[other]),
       images: [OPEN_GRAPH_IMAGE],

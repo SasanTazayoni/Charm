@@ -31,7 +31,7 @@ describe("homeMetadata", () => {
   ] as const)("describes the %s home page at its own URL", (language, url, locale, alternateLocale) => {
     const metadata = homeMetadata(language);
 
-    expect(metadata.title).toBe(`Charm | ${tr.hero.subtitle[language]}`);
+    expect(metadata.title).toBe(tr.meta.title[language]);
     expect(metadata.description).toBe(tr.meta.description[language]);
     expect(metadata.alternates?.canonical).toBe(url);
     expect(metadata.openGraph).toMatchObject({
@@ -41,6 +41,14 @@ describe("homeMetadata", () => {
       title: metadata.title,
       description: metadata.description,
     });
+  });
+
+  it.each(["English", "Serbian"] as const)("keeps the %s title and description within search-result lengths", (language) => {
+    const { title, description } = homeMetadata(language);
+    expect(String(title).length).toBeGreaterThanOrEqual(50);
+    expect(String(title).length).toBeLessThanOrEqual(60);
+    expect(String(description).length).toBeGreaterThanOrEqual(120);
+    expect(String(description).length).toBeLessThanOrEqual(160);
   });
 
   it("links every language version to every other, with English as the default", () => {

@@ -9,9 +9,13 @@ function createTranslation(en: string, sr: string): TranslationPair {
 
 export const translations = {
   meta: {
+    title: createTranslation(
+      "Charm by Mirjana | Professional Nail Artist in Bijeljina",
+      "Charm by Mirjana | Profesionalna umjetnica nokta u Bijeljini",
+    ),
     description: createTranslation(
-      "Charm by Mirjana — professional nail artist based in Bijeljina, Bosnia & Herzegovina, specialising in nail art, gel nails, and manicure. Book your appointment today.",
-      "Charm by Mirjana — profesionalna umjetnica nokta iz Bijeljine, Bosna i Hercegovina, specijalizovana za nail art, gel nokte i manikir. Zakažite svoj termin već danas.",
+      "Charm by Mirjana — professional nail artist in Bijeljina, Bosnia & Herzegovina, specialising in nail art, gel nails and manicure. Book your appointment today.",
+      "Charm by Mirjana — profesionalna umjetnica nokta iz Bijeljine, specijalizovana za nail art, gel nokte i manikir. Zakažite svoj termin već danas.",
     ),
   },
 
@@ -23,7 +27,7 @@ export const translations = {
   },
 
   hero: {
-    subtitle: createTranslation("Professional Nail Artist", "Profesionalni umjetnik nokta"),
+    subtitle: createTranslation("Professional Nail Artist", "Profesionalna umjetnica nokta"),
   },
 
   about: {
