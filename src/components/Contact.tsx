@@ -4,7 +4,7 @@ import Image from "next/image";
 import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
-import { WHATSAPP_URL } from "@/constants/contact";
+import { PHONE_DISPLAY, WHATSAPP_URL } from "@/constants/contact";
 
 export default function Contact() {
   const { language } = useLanguage();
@@ -26,7 +26,7 @@ export default function Contact() {
             className="contact-link"
           >
             <FaWhatsapp size={28} />
-            <span>+387 66 955 693</span>
+            <span>{PHONE_DISPLAY}</span>
           </a>
           <Image
             src="/logo.png"

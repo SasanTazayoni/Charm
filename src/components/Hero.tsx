@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
 import { WHATSAPP_URL, INSTAGRAM_URL } from "@/constants/contact";
+import { OWNER_NAME } from "@/constants/site";
 import { FaWhatsapp, FaInstagram } from "react-icons/fa";
 import Divider from "@/components/Divider";
 
@@ -93,7 +94,7 @@ export default function Hero() {
             Charm
           </h1>
           <p className="text-xl sm:text-2xl md:text-3xl font-light tracking-widest mb-8">
-            Mirjana Vuković Đorđić
+            {OWNER_NAME}
           </p>
           <div className="mb-5 md:mb-8">
             <Divider />

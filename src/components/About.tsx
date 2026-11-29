@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
 import { translations as tr } from "@/constants/translations";
+import { OWNER_NAME } from "@/constants/site";
 import { useModalState } from "@/hooks/useModalState";
 import CertificateModal from "@/components/modals/CertificateModal";
 
@@ -23,7 +24,7 @@ export default function About() {
           <div className="about-image-wrapper">
             <Image
               src="/mirjana.jpg"
-              alt="Mirjana Vuković Đorđić"
+              alt={OWNER_NAME}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1024px) 40vw, 380px"
               className="about-image"
